@@ -1,0 +1,2461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAFDSS — Naugachhia Agri-Flood Decision Support System</title>
+<meta name="description" content="GPU-Accelerated Spatial Intelligence System for Flood-Resilient Agriculture in the Kosi Basin, Bihar, India. Real-time flood telemetry, predictive ML, and Angika-language farmer alerts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     DESIGN TOKENS & RESET
+  ============================================================ */
+  :root {
+    --bg-deep:       #060b18;
+    --bg-card:       rgba(10, 20, 45, 0.72);
+    --bg-card-hover: rgba(14, 28, 60, 0.85);
+    --border:        rgba(0, 212, 180, 0.15);
+    --border-glow:   rgba(0, 212, 180, 0.40);
+    --teal:          #00d4b4;
+    --teal-dim:      #007a6a;
+    --teal-glow:     rgba(0, 212, 180, 0.20);
+    --amber:         #f59e0b;
+    --amber-dim:     #92610a;
+    --amber-glow:    rgba(245, 158, 11, 0.20);
+    --crimson:       #ef4444;
+    --crimson-dim:   #8b1a1a;
+    --crimson-glow:  rgba(239, 68, 68, 0.25);
+    --purple:        #a78bfa;
+    --blue:          #60a5fa;
+    --green:         #34d399;
+    --text-primary:  #e2e8f0;
+    --text-secondary:#94a3b8;
+    --text-muted:    #475569;
+    --font-head:     'Space Grotesk', sans-serif;
+    --font-body:     'Inter', sans-serif;
+    --font-mono:     'JetBrains Mono', monospace;
+    --radius:        12px;
+    --radius-lg:     18px;
+    --shadow:        0 4px 24px rgba(0,0,0,0.5);
+    --shadow-teal:   0 0 30px rgba(0, 212, 180, 0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-body);
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+  a { color: var(--teal); text-decoration: none; }
+  h1,h2,h3,h4,h5 { font-family: var(--font-head); font-weight: 600; }
+
+  /* ============================================================
+     UTILITY CLASSES
+  ============================================================ */
+  .glass {
+    background: var(--bg-card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow), var(--shadow-teal);
+  }
+  .glass:hover { border-color: var(--border-glow); }
+  .tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 600; letter-spacing: 1.2px;
+    text-transform: uppercase; padding: 3px 10px;
+    border-radius: 99px; font-family: var(--font-mono);
+  }
+  .tag-teal  { background: rgba(0,212,180,0.12); color: var(--teal); border: 1px solid rgba(0,212,180,0.3); }
+  .tag-amber { background: rgba(245,158,11,0.12); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+  .tag-red   { background: rgba(239,68,68,0.12);  color: var(--crimson); border: 1px solid rgba(239,68,68,0.3); }
+  .tag-purple{ background: rgba(167,139,250,0.12);color: var(--purple); border: 1px solid rgba(167,139,250,0.3); }
+  .section-label {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--teal); margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::before { content: ''; display: block; width: 24px; height: 2px; background: var(--teal); }
+  .section-title {
+    font-size: clamp(1.4rem, 2.5vw, 2rem); font-weight: 700;
+    background: linear-gradient(135deg, #fff 0%, var(--teal) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; margin-bottom: 6px;
+  }
+  .section-sub { color: var(--text-secondary); font-size: 0.92rem; max-width: 620px; margin-bottom: 32px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  @media(max-width:900px){.grid-4{grid-template-columns:repeat(2,1fr)}.grid-3{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:600px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+  .page-wrap { max-width: 1400px; margin: 0 auto; padding: 0 24px; }
+  .section-pad { padding: 80px 0; }
+
+  /* ============================================================
+     SCROLLBAR
+  ============================================================ */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-deep); }
+  ::-webkit-scrollbar-thumb { background: var(--teal-dim); border-radius: 3px; }
+
+  /* ============================================================
+     ANIMATIONS
+  ============================================================ */
+  @keyframes pulse-ring {
+    0%   { transform: scale(1);   opacity: 0.8; }
+    50%  { transform: scale(1.5); opacity: 0.2; }
+    100% { transform: scale(1);   opacity: 0.8; }
+  }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  @keyframes shimmer {
+    0%   { background-position: -200% center; }
+    100% { background-position:  200% center; }
+  }
+  @keyframes flow-right {
+    0%   { transform: translateX(-100%); opacity: 0; }
+    20%  { opacity: 1; }
+    80%  { opacity: 1; }
+    100% { transform: translateX(100%); opacity: 0; }
+  }
+  @keyframes fill-up {
+    from { height: 0%; }
+    to   { height: var(--fill); }
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  @keyframes scan-line {
+    0%   { top: 0%; }
+    100% { top: 100%; }
+  }
+  @keyframes wave-move {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  @keyframes count-up { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: translateY(0); } }
+  @keyframes particle-flow {
+    0%   { offset-distance: 0%;   opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { offset-distance: 100%; opacity: 0; }
+  }
+  @keyframes gradient-shift {
+    0%,100% { background-position: 0% 50%; }
+    50%      { background-position: 100% 50%; }
+  }
+  @keyframes ripple {
+    0%   { transform: scale(0.8); opacity: 1; }
+    100% { transform: scale(2.5); opacity: 0; }
+  }
+  @keyframes slide-in-up {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes dash-flow {
+    to { stroke-dashoffset: -1000; }
+  }
+
+  /* ============================================================
+     NAV
+  ============================================================ */
+  #nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    background: rgba(6,11,24,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 60px;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: all 0.3s ease;
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--font-head); font-weight: 700; font-size: 1.1rem;
+  }
+  .nav-logo-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--teal), #0066ff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .nav-links {
+    display: flex; gap: 6px; list-style: none;
+    font-size: 12px; font-weight: 500; letter-spacing: 0.5px;
+  }
+  .nav-links a {
+    color: var(--text-secondary); padding: 5px 12px; border-radius: 6px;
+    transition: all 0.2s; font-family: var(--font-mono);
+  }
+  .nav-links a:hover { color: var(--teal); background: var(--teal-glow); }
+  .nav-status {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary);
+  }
+  #status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--crimson); position: relative;
+  }
+  #status-dot.danger::after {
+    content: ''; position: absolute; inset: -4px; border-radius: 50%;
+    background: var(--crimson); animation: pulse-ring 1.5s infinite;
+  }
+  #status-dot.safe { background: var(--teal); }
+  #status-dot.safe::after {
+    content: ''; position: absolute; inset: -4px; border-radius: 50%;
+    background: var(--teal); animation: pulse-ring 2s infinite;
+  }
+  #status-dot.warning { background: var(--amber); }
+  #status-dot.warning::after {
+    content: ''; position: absolute; inset: -4px; border-radius: 50%;
+    background: var(--amber); animation: pulse-ring 1.8s infinite;
+  }
+  @media(max-width:700px){ .nav-links { display: none; } }
+
+  /* ============================================================
+     HERO
+  ============================================================ */
+  #hero {
+    min-height: 100vh;
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center;
+    padding-top: 60px;
+  }
+  #hero-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    opacity: 0.55;
+  }
+  .hero-grid-overlay {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,180,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,180,0.04) 1px, transparent 1px);
+    background-size: 50px 50px;
+    pointer-events: none;
+  }
+  .hero-content {
+    position: relative; z-index: 2;
+    max-width: 1400px; margin: 0 auto; padding: 0 24px;
+  }
+  .hero-eyebrow {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .hero-title {
+    font-family: var(--font-head); font-weight: 700;
+    font-size: clamp(2rem, 5vw, 4rem);
+    line-height: 1.1; margin-bottom: 12px;
+  }
+  .hero-title .gradient-text {
+    background: linear-gradient(135deg, var(--teal) 0%, #60a5fa 50%, var(--purple) 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: gradient-shift 4s ease infinite;
+  }
+  .hero-title .angika {
+    display: block;
+    font-size: 0.55em; font-weight: 400;
+    color: var(--teal); letter-spacing: 2px;
+    margin-top: 4px; font-family: var(--font-mono);
+    -webkit-text-fill-color: var(--teal);
+  }
+  .hero-desc {
+    color: var(--text-secondary); font-size: 1.05rem;
+    max-width: 580px; margin-bottom: 36px; line-height: 1.7;
+  }
+  .hero-stats {
+    display: flex; gap: 32px; flex-wrap: wrap; margin-bottom: 40px;
+  }
+  .hero-stat-item {
+    display: flex; flex-direction: column;
+  }
+  .hero-stat-val {
+    font-family: var(--font-head); font-size: 2rem; font-weight: 700;
+    color: var(--teal); line-height: 1;
+  }
+  .hero-stat-label { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+  .hero-cta {
+    display: flex; gap: 12px; flex-wrap: wrap;
+  }
+  .btn-primary {
+    padding: 12px 28px; border-radius: 8px; font-weight: 600; font-size: 0.9rem;
+    background: linear-gradient(135deg, var(--teal), #0099aa);
+    color: #000; border: none; cursor: pointer;
+    transition: all 0.25s; letter-spacing: 0.5px;
+    font-family: var(--font-head);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,212,180,0.4); }
+  .btn-outline {
+    padding: 12px 28px; border-radius: 8px; font-weight: 600; font-size: 0.9rem;
+    background: transparent; color: var(--teal);
+    border: 1px solid var(--teal); cursor: pointer;
+    transition: all 0.25s; letter-spacing: 0.5px;
+    font-family: var(--font-head);
+  }
+  .btn-outline:hover { background: var(--teal-glow); transform: translateY(-2px); }
+  .hero-right {
+    position: absolute; right: 24px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 12px; z-index: 2;
+  }
+  .hero-card-mini {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 18px;
+    backdrop-filter: blur(12px); min-width: 200px;
+    animation: float 4s ease-in-out infinite;
+  }
+  .hero-card-mini:nth-child(2) { animation-delay: 1s; }
+  .hero-card-mini:nth-child(3) { animation-delay: 2s; }
+  .hcm-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); font-family: var(--font-mono); }
+  .hcm-value { font-size: 1.3rem; font-weight: 700; font-family: var(--font-head); margin-top: 2px; }
+  .hcm-sub { font-size: 11px; color: var(--text-muted); }
+  @media(max-width:1100px){ .hero-right { display: none; } }
+
+  /* ============================================================
+     SCROLL INDICATOR
+  ============================================================ */
+  .scroll-ind {
+    position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    color: var(--text-muted); font-size: 11px; letter-spacing: 1px;
+    font-family: var(--font-mono); z-index: 2;
+  }
+  .scroll-ind-arrow {
+    width: 24px; height: 38px; border: 2px solid var(--text-muted);
+    border-radius: 12px; display: flex; justify-content: center; padding-top: 6px;
+  }
+  .scroll-ind-dot {
+    width: 4px; height: 8px; background: var(--teal); border-radius: 2px;
+    animation: float 1.5s ease-in-out infinite;
+  }
+
+  /* ============================================================
+     SECTION: GAUGE TELEMETRY
+  ============================================================ */
+  #gauges { background: linear-gradient(180deg, var(--bg-deep) 0%, #070d1f 100%); }
+  .gauge-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  @media(max-width:900px){ .gauge-grid{grid-template-columns:repeat(3,1fr)} }
+  @media(max-width:580px){ .gauge-grid{grid-template-columns:repeat(2,1fr)} }
+  .gauge-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 20px 16px;
+    display: flex; flex-direction: column; align-items: center;
+    transition: all 0.3s; position: relative; overflow: hidden;
+  }
+  .gauge-card:hover { border-color: var(--border-glow); transform: translateY(-3px); }
+  .gauge-name {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 1px;
+    color: var(--text-secondary); text-align: center; margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  .gauge-river { font-size: 10px; color: var(--text-muted); margin-bottom: 14px; font-family: var(--font-mono); }
+  .gauge-tube-wrap {
+    width: 48px; height: 160px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 24px; position: relative;
+    border: 1.5px solid rgba(255,255,255,0.1);
+    overflow: hidden; margin-bottom: 12px;
+  }
+  .gauge-tube-fill {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    border-radius: 0 0 24px 24px;
+    transition: height 1.5s cubic-bezier(0.34,1.56,0.64,1);
+    background: linear-gradient(180deg, var(--teal) 0%, var(--teal-dim) 100%);
+  }
+  .gauge-tube-fill.amber { background: linear-gradient(180deg, var(--amber), var(--amber-dim)); }
+  .gauge-tube-fill.danger { background: linear-gradient(180deg, var(--crimson), var(--crimson-dim)); }
+  .gauge-dl-line {
+    position: absolute; left: 0; right: 0; height: 2px;
+    background: var(--amber); z-index: 2;
+  }
+  .gauge-hfl-line {
+    position: absolute; left: 0; right: 0; height: 2px;
+    background: var(--crimson); z-index: 2;
+  }
+  .gauge-value { font-family: var(--font-head); font-size: 1.4rem; font-weight: 700; }
+  .gauge-dl-tag { font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); }
+  .gauge-delta { font-size: 12px; font-family: var(--font-mono); margin-top: 4px; }
+  .gauge-card .scan-line {
+    position: absolute; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(0,212,180,0.6), transparent);
+    animation: scan-line 3s linear infinite;
+  }
+
+  /* Travel time chain */
+  .travel-chain {
+    display: flex; align-items: center; gap: 0;
+    flex-wrap: nowrap; overflow-x: auto;
+    padding: 16px; margin-top: 8px;
+    background: rgba(0,212,180,0.04); border: 1px solid var(--border);
+    border-radius: var(--radius); scrollbar-width: none;
+  }
+  .travel-chain::-webkit-scrollbar { display: none; }
+  .tc-node {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    min-width: 100px;
+  }
+  .tc-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--teal); border: 2px solid rgba(0,212,180,0.4);
+    position: relative; flex-shrink: 0;
+  }
+  .tc-dot.active { background: var(--crimson); border-color: rgba(239,68,68,0.5); }
+  .tc-dot.active::after {
+    content: ''; position: absolute; inset: -6px; border-radius: 50%;
+    background: var(--crimson); animation: ripple 1.5s infinite;
+  }
+  .tc-label { font-size: 10px; text-align: center; color: var(--text-secondary); font-family: var(--font-mono); line-height: 1.3; }
+  .tc-arrow {
+    flex: 1; height: 2px; position: relative;
+    background: linear-gradient(90deg, var(--teal-dim), rgba(0,212,180,0.2));
+    min-width: 40px;
+  }
+  .tc-arrow-particle {
+    position: absolute; top: -3px; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--teal);
+    animation: flow-right 3s linear infinite;
+  }
+  .tc-arrow-particle:nth-child(2) { animation-delay: 1s; }
+  .tc-arrow-particle:nth-child(3) { animation-delay: 2s; }
+  .tc-time { font-size: 10px; color: var(--amber); font-family: var(--font-mono); white-space: nowrap; }
+
+  /* ============================================================
+     SECTION: INUNDATION MAP
+  ============================================================ */
+  #map { background: #070d1f; }
+  .map-layout { display: grid; grid-template-columns: 1fr 380px; gap: 24px; }
+  @media(max-width:1000px){ .map-layout{grid-template-columns:1fr} }
+  .map-container {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 0; overflow: hidden; position: relative;
+    min-height: 480px;
+  }
+  .map-header {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+    padding: 16px 20px; display: flex; justify-content: space-between; align-items: center;
+    background: linear-gradient(180deg, rgba(6,11,24,0.9) 0%, transparent 100%);
+  }
+  .map-title { font-family: var(--font-head); font-size: 14px; font-weight: 600; }
+  .map-controls { display: flex; gap: 8px; }
+  .map-btn {
+    padding: 5px 12px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--bg-card);
+    color: var(--text-secondary); cursor: pointer; font-family: var(--font-mono);
+    transition: all 0.2s;
+  }
+  .map-btn:hover, .map-btn.active { background: var(--teal-glow); color: var(--teal); border-color: var(--teal); }
+  #map-svg { width: 100%; height: 480px; }
+  .legend-box {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 20px;
+  }
+  .legend-title { font-weight: 600; margin-bottom: 16px; font-family: var(--font-head); }
+  .legend-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px; font-size: 13px; color: var(--text-secondary);
+  }
+  .legend-swatch {
+    width: 28px; height: 14px; border-radius: 3px; flex-shrink: 0;
+  }
+  .risk-panel { margin-top: 20px; }
+  .risk-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--text-primary); }
+  .risk-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 12px; border-radius: 8px; margin-bottom: 6px;
+    background: rgba(255,255,255,0.03); font-size: 12px;
+  }
+  .risk-row strong { font-family: var(--font-head); font-size: 13px; }
+  .risk-bar {
+    height: 4px; border-radius: 2px; margin-top: 4px;
+    background: linear-gradient(90deg, var(--teal), var(--amber));
+  }
+
+  /* ============================================================
+     SECTION: GPU METRICS
+  ============================================================ */
+  #gpu { background: linear-gradient(180deg, #070d1f 0%, #060b18 100%); }
+  .gpu-hero {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 32px;
+  }
+  @media(max-width:800px){ .gpu-hero{grid-template-columns:1fr} }
+  .perf-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 24px; position: relative; overflow: hidden;
+  }
+  .perf-card .corner-badge {
+    position: absolute; top: 16px; right: 16px;
+  }
+  .perf-card-title { font-family: var(--font-head); font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
+  .perf-card-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 20px; font-family: var(--font-mono); }
+  .nodes-visual { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; }
+  .node-dot {
+    width: 14px; height: 14px; border-radius: 3px; transition: all 0.3s;
+  }
+  .node-dot.cpu { background: rgba(239,68,68,0.5); border: 1px solid var(--crimson-dim); }
+  .node-dot.gpu { background: rgba(0,212,180,0.5); border: 1px solid var(--teal-dim); }
+  .node-dot.disabled { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); }
+  .cost-saving {
+    font-family: var(--font-head); font-size: 2.5rem; font-weight: 700;
+    color: var(--teal); display: flex; align-items: baseline; gap: 8px;
+  }
+  .cost-saving span { font-size: 1rem; color: var(--text-secondary); font-family: var(--font-body); }
+  .speedup-table { width: 100%; border-collapse: collapse; }
+  .speedup-table th {
+    text-align: left; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--text-muted); font-family: var(--font-mono); padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .speedup-table td {
+    padding: 10px; font-size: 12px; border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .speedup-table tr:last-child td { border-bottom: none; }
+  .speedup-table td:first-child { color: var(--text-secondary); font-family: var(--font-mono); }
+  .speedup-val { font-weight: 700; font-family: var(--font-head); font-size: 1.1rem; }
+  .speedup-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .speedup-bar {
+    flex: 1; height: 6px; background: rgba(255,255,255,0.07);
+    border-radius: 3px; overflow: hidden;
+  }
+  .speedup-bar-fill {
+    height: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, var(--teal), var(--blue));
+    width: 0%; transition: width 1.2s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  /* Pipeline flow */
+  .pipeline-flow {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 28px; margin-top: 0;
+    overflow-x: auto;
+  }
+  .pipeline-flow-title { font-weight: 600; font-family: var(--font-head); margin-bottom: 24px; font-size: 1rem; }
+  .pipe-nodes {
+    display: flex; align-items: center; gap: 0;
+    min-width: 700px;
+  }
+  .pipe-node {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 14px 16px; border-radius: 10px; min-width: 100px;
+    text-align: center; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03); transition: all 0.3s;
+    position: relative;
+  }
+  .pipe-node:hover { border-color: var(--teal); background: var(--teal-glow); }
+  .pipe-node-icon { font-size: 1.8rem; }
+  .pipe-node-name { font-size: 10px; font-weight: 600; font-family: var(--font-mono); text-transform: uppercase; color: var(--text-secondary); }
+  .pipe-node-tech { font-size: 9px; color: var(--teal); font-family: var(--font-mono); letter-spacing: 0.5px; }
+  .pipe-arrow {
+    flex: 1; height: 2px; position: relative;
+    background: linear-gradient(90deg, rgba(0,212,180,0.4), rgba(96,165,250,0.4));
+    min-width: 30px;
+  }
+  .pipe-arrow::after {
+    content: '▶'; position: absolute; right: -8px; top: -7px;
+    color: var(--blue); font-size: 8px;
+  }
+  .pipe-arrow-dot {
+    position: absolute; top: -4px; left: 0;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--teal);
+    animation: flow-right 2s ease-in-out infinite;
+  }
+  .pipe-arrow-dot:nth-child(2) { animation-delay: 0.7s; }
+
+  /* ============================================================
+     SECTION: AGRICULTURAL MARKET
+  ============================================================ */
+  #market { background: #060b18; }
+  .harvest-decision {
+    background: var(--bg-card); border: 2px solid var(--crimson);
+    border-radius: var(--radius-lg); padding: 28px;
+    box-shadow: 0 0 40px var(--crimson-glow);
+    display: flex; flex-direction: column; gap: 16px;
+    position: relative; overflow: hidden;
+  }
+  .harvest-decision.safe { border-color: var(--teal); box-shadow: 0 0 40px var(--teal-glow); }
+  .harvest-decision::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at top right, rgba(239,68,68,0.08), transparent 60%);
+    pointer-events: none;
+  }
+  .harvest-decision.safe::before { background: radial-gradient(ellipse at top right, rgba(0,212,180,0.08), transparent 60%); }
+  .hd-header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .hd-label { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; font-family: var(--font-mono); color: var(--text-muted); }
+  .hd-status {
+    font-family: var(--font-head); font-size: 2rem; font-weight: 700;
+    color: var(--crimson); animation: blink 2s ease-in-out infinite;
+  }
+  .hd-status.safe { color: var(--teal); animation: none; }
+  .hd-message { font-size: 1.05rem; color: var(--text-primary); line-height: 1.6; }
+  .hd-angika {
+    font-family: var(--font-mono); font-size: 0.9rem;
+    color: var(--amber); padding: 12px 16px;
+    background: rgba(245,158,11,0.08); border-radius: 8px;
+    border-left: 3px solid var(--amber); line-height: 1.7;
+  }
+  .hd-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media(max-width:500px){ .hd-stats{grid-template-columns:1fr} }
+  .hd-stat {
+    background: rgba(255,255,255,0.04); border-radius: 8px;
+    padding: 12px; text-align: center;
+  }
+  .hd-stat-val { font-family: var(--font-head); font-size: 1.3rem; font-weight: 700; color: var(--teal); }
+  .hd-stat-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; font-family: var(--font-mono); }
+  .constraint-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media(max-width:600px){ .constraint-grid{grid-template-columns:1fr} }
+  .constraint-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; position: relative;
+  }
+  .constraint-pct {
+    font-family: var(--font-head); font-size: 2rem; font-weight: 700; margin-bottom: 4px;
+  }
+  .constraint-label { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
+  .constraint-impact { font-size: 11px; color: var(--text-muted); margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+  .constraint-bar { height: 3px; border-radius: 2px; margin-top: 6px; background: linear-gradient(90deg, var(--crimson), var(--amber)); }
+
+  /* Price matrix */
+  .price-matrix {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 24px; overflow-x: auto;
+  }
+  .pm-title { font-weight: 600; font-family: var(--font-head); margin-bottom: 20px; }
+  .pm-table { width: 100%; border-collapse: collapse; min-width: 400px; }
+  .pm-table th {
+    font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--text-muted); font-family: var(--font-mono);
+    padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left;
+  }
+  .pm-table td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .pm-table tr:last-child td { border-bottom: none; }
+  .pm-chip {
+    padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 600;
+    font-family: var(--font-mono);
+  }
+
+  /* ============================================================
+     SECTION: ML PREDICTION
+  ============================================================ */
+  #prediction { background: linear-gradient(180deg, #060b18 0%, #070d1f 100%); }
+  .prediction-layout { display: grid; grid-template-columns: 1fr 340px; gap: 24px; }
+  @media(max-width:1000px){ .prediction-layout{grid-template-columns:1fr} }
+  .chart-box {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 24px; position: relative;
+  }
+  .chart-box canvas { width: 100% !important; }
+  .chart-title { font-weight: 600; font-family: var(--font-head); margin-bottom: 20px; font-size: 1rem; }
+  .countdown-card {
+    background: var(--bg-card); border: 1px solid var(--crimson);
+    border-radius: var(--radius-lg); padding: 24px; text-align: center;
+    box-shadow: 0 0 30px var(--crimson-glow);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px;
+  }
+  .countdown-label { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; font-family: var(--font-mono); color: var(--text-muted); }
+  .countdown-timer {
+    font-family: var(--font-head); font-size: 3.5rem; font-weight: 700; color: var(--crimson);
+    letter-spacing: 2px;
+  }
+  .countdown-sub { font-size: 12px; color: var(--text-muted); }
+  .gauge-ring-wrap {
+    width: 140px; height: 140px; position: relative; margin: 8px auto;
+  }
+  .gauge-ring-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .gauge-ring-bg { fill: none; stroke: rgba(255,255,255,0.07); stroke-width: 10; }
+  .gauge-ring-fill {
+    fill: none; stroke-width: 10;
+    stroke-linecap: round;
+    stroke-dasharray: 339; stroke-dashoffset: 339;
+    transition: stroke-dashoffset 1.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .gauge-ring-val {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    font-family: var(--font-head); font-size: 1.6rem; font-weight: 700; text-align: center; line-height: 1;
+  }
+  .gauge-ring-sublabel { font-size: 10px; color: var(--text-muted); text-align: center; margin-top: 4px; font-family: var(--font-mono); }
+  .ml-metrics { display: flex; flex-direction: column; gap: 12px; }
+  .ml-metric {
+    background: rgba(255,255,255,0.03); border-radius: 8px; padding: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px;
+  }
+  .ml-metric-val { font-family: var(--font-head); font-weight: 700; color: var(--teal); font-size: 1.1rem; }
+
+  /* ============================================================
+     SECTION: ANGIKA ALERT GENERATOR
+  ============================================================ */
+  #angika { background: #070d1f; }
+  .angika-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media(max-width:900px){ .angika-layout{grid-template-columns:1fr} }
+  .json-panel {
+    background: rgba(6,11,24,0.9); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 24px; font-family: var(--font-mono);
+    font-size: 12px; position: relative; overflow: hidden;
+  }
+  .json-panel-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
+  }
+  .json-panel-title { font-weight: 600; font-size: 13px; color: var(--text-secondary); }
+  .json-code {
+    line-height: 1.7; color: var(--text-primary); white-space: pre;
+    overflow-x: auto;
+  }
+  .json-key   { color: var(--blue); }
+  .json-str   { color: var(--teal); }
+  .json-num   { color: var(--amber); }
+  .json-bool  { color: var(--purple); }
+  .output-panel {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 24px; display: flex;
+    flex-direction: column; gap: 16px;
+  }
+  .gemini-proc {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+    background: rgba(167,139,250,0.08); border-radius: 8px;
+    border: 1px solid rgba(167,139,250,0.2);
+  }
+  .gemini-icon { font-size: 1.4rem; animation: float 3s ease-in-out infinite; }
+  .gemini-text { font-size: 12px; color: var(--purple); font-family: var(--font-mono); }
+  .gemini-dots span {
+    display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--purple); margin: 0 2px;
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  .gemini-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .gemini-dots span:nth-child(3) { animation-delay: 0.4s; }
+  .sms-card {
+    background: rgba(0,212,180,0.06); border: 1px solid rgba(0,212,180,0.2);
+    border-radius: 12px; padding: 20px; position: relative;
+  }
+  .sms-header { font-size: 10px; font-family: var(--font-mono); color: var(--teal); letter-spacing: 1px; margin-bottom: 10px; text-transform: uppercase; }
+  .sms-angika { font-size: 1rem; line-height: 1.8; color: var(--text-primary); margin-bottom: 12px; }
+  .sms-english { font-size: 12px; color: var(--text-muted); line-height: 1.6; border-top: 1px solid var(--border); padding-top: 10px; }
+  .phrase-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .phrase-table th {
+    text-align: left; padding: 6px 10px; font-size: 10px; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--text-muted); font-family: var(--font-mono);
+    border-bottom: 1px solid var(--border);
+  }
+  .phrase-table td { padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .phrase-table tr:last-child td { border-bottom: none; }
+  .phrase-table .angika-phrase { color: var(--teal); font-family: var(--font-mono); }
+  .phrase-table .english-phrase { color: var(--text-muted); }
+  .phrase-table .context-note { color: var(--purple); font-size: 10px; }
+
+  /* Risk scenario slider */
+  .scenario-controls {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 24px; margin-top: 24px;
+  }
+  .sc-title { font-weight: 600; font-family: var(--font-head); margin-bottom: 16px; }
+  .sc-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .sc-label { font-size: 12px; font-family: var(--font-mono); color: var(--text-secondary); min-width: 130px; }
+  .sc-slider { flex: 1; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); outline: none; cursor: pointer; }
+  .sc-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--teal); cursor: pointer; border: 2px solid rgba(0,212,180,0.4);
+    box-shadow: 0 0 8px rgba(0,212,180,0.5);
+  }
+  .sc-val { font-family: var(--font-head); font-weight: 700; color: var(--teal); min-width: 60px; text-align: right; font-size: 13px; }
+  .sc-generate-btn {
+    width: 100%; padding: 14px; border-radius: 8px; font-weight: 700; font-size: 0.95rem;
+    border: none; cursor: pointer; font-family: var(--font-head); letter-spacing: 0.5px;
+    background: linear-gradient(135deg, rgba(167,139,250,0.3), rgba(0,212,180,0.3));
+    color: var(--text-primary); border: 1px solid rgba(167,139,250,0.3);
+    transition: all 0.3s; margin-top: 8px;
+  }
+  .sc-generate-btn:hover { background: linear-gradient(135deg, rgba(167,139,250,0.5), rgba(0,212,180,0.5)); transform: translateY(-1px); }
+
+  /* ============================================================
+     SECTION: ARCHITECTURE DIAGRAM
+  ============================================================ */
+  #architecture { background: var(--bg-deep); }
+  .arch-canvas-wrap {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 32px; overflow-x: auto;
+  }
+  .arch-diagram { min-width: 800px; }
+  .arch-layer {
+    margin-bottom: 32px; padding: 20px; border-radius: 12px;
+    border: 1px dashed rgba(255,255,255,0.08); position: relative;
+  }
+  .arch-layer-label {
+    position: absolute; top: -11px; left: 20px;
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    font-family: var(--font-mono); padding: 2px 10px; border-radius: 4px;
+    font-weight: 600;
+  }
+  .arch-layer.google-layer { border-color: rgba(96,165,250,0.2); }
+  .arch-layer.google-layer .arch-layer-label { background: rgba(96,165,250,0.15); color: var(--blue); }
+  .arch-layer.nvidia-layer { border-color: rgba(0,212,180,0.2); }
+  .arch-layer.nvidia-layer .arch-layer-label { background: rgba(0,212,180,0.15); color: var(--teal); }
+  .arch-layer.output-layer { border-color: rgba(167,139,250,0.2); }
+  .arch-layer.output-layer .arch-layer-label { background: rgba(167,139,250,0.15); color: var(--purple); }
+  .arch-nodes { display: flex; gap: 12px; flex-wrap: wrap; }
+  .arch-node {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 14px 16px; border-radius: 10px; min-width: 100px;
+    text-align: center; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03); transition: all 0.3s; cursor: pointer;
+    position: relative;
+  }
+  .arch-node:hover { border-color: var(--teal); transform: translateY(-3px); box-shadow: var(--shadow-teal); }
+  .arch-node.active { border-color: var(--teal); background: var(--teal-glow); }
+  .arch-node-icon { font-size: 1.6rem; }
+  .arch-node-name { font-size: 10px; font-weight: 700; font-family: var(--font-head); color: var(--text-primary); }
+  .arch-node-tech { font-size: 9px; color: var(--text-muted); font-family: var(--font-mono); }
+  .arch-connector {
+    display: flex; align-items: center; padding: 8px 0; justify-content: center;
+  }
+  .arch-connector-line {
+    width: 2px; height: 32px;
+    background: linear-gradient(180deg, var(--teal-dim), transparent);
+    position: relative; margin: auto;
+  }
+  .arch-connector-particle {
+    position: absolute; left: -3px; top: 0; width: 8px; height: 8px;
+    border-radius: 50%; background: var(--teal);
+    animation: particle-fall 2s ease-in-out infinite;
+  }
+  @keyframes particle-fall {
+    0%   { top: 0%; opacity: 0; }
+    20%  { opacity: 1; }
+    80%  { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+  }
+  .arch-connector-particle:nth-child(2) { animation-delay: 0.7s; }
+  .arch-spec-table { width: 100%; border-collapse: collapse; margin-top: 24px; }
+  .arch-spec-table th { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); font-family: var(--font-mono); padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+  .arch-spec-table td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .arch-spec-table tr:last-child td { border-bottom: none; }
+
+  /* ============================================================
+     FOOTER
+  ============================================================ */
+  footer {
+    background: rgba(6,11,24,0.98); border-top: 1px solid var(--border);
+    padding: 32px 24px; text-align: center;
+    font-size: 12px; color: var(--text-muted); font-family: var(--font-mono);
+  }
+  .footer-logo { font-family: var(--font-head); font-size: 1.1rem; font-weight: 700; color: var(--teal); margin-bottom: 8px; }
+  .footer-links { display: flex; justify-content: center; gap: 20px; margin-top: 12px; flex-wrap: wrap; }
+  .footer-links a { color: var(--text-muted); transition: color 0.2s; }
+  .footer-links a:hover { color: var(--teal); }
+
+  /* ============================================================
+     MISC COMPONENTS
+  ============================================================ */
+  .divider { height: 1px; background: var(--border); margin: 32px 0; }
+  .stat-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; transition: all 0.3s;
+  }
+  .stat-card:hover { border-color: var(--border-glow); transform: translateY(-2px); }
+  .stat-card .val { font-family: var(--font-head); font-size: 2rem; font-weight: 700; color: var(--teal); margin-bottom: 4px; }
+  .stat-card .label { font-size: 12px; color: var(--text-secondary); }
+  .stat-card .sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .info-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(96,165,250,0.1); color: var(--blue); border: 1px solid rgba(96,165,250,0.2);
+    border-radius: 99px; padding: 3px 10px; font-size: 11px; font-family: var(--font-mono);
+  }
+
+  /* Tooltip */
+  [data-tooltip] { position: relative; cursor: help; }
+  [data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+    background: #1e2a45; color: var(--text-primary); border: 1px solid var(--border);
+    font-size: 11px; font-family: var(--font-mono); padding: 6px 10px; border-radius: 6px;
+    white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 100;
+  }
+  [data-tooltip]:hover::after { opacity: 1; }
+
+  .section-header { margin-bottom: 40px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== NAV ===================== -->
+<nav id="nav" role="navigation" aria-label="Main navigation">
+  <div class="nav-logo">
+    <div class="nav-logo-icon">🌊</div>
+    <span>NAFDSS</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#gauges">Gauges</a></li>
+    <li><a href="#map">Risk Map</a></li>
+    <li><a href="#gpu">GPU Metrics</a></li>
+    <li><a href="#market">Market</a></li>
+    <li><a href="#prediction">ML Model</a></li>
+    <li><a href="#angika">Alerts</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+  </ul>
+  <div class="nav-status">
+    <div id="status-dot" class="danger"></div>
+    <span id="status-text">SEVERE RISK</span>
+    <span id="live-clock" style="margin-left:8px;color:var(--text-muted)"></span>
+  </div>
+</nav>
+
+<!-- ===================== HERO ===================== -->
+<section id="hero" aria-label="NAFDSS Dashboard Hero">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-grid-overlay" aria-hidden="true"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">
+      <span class="tag tag-red">⚠ HIGH FLOOD RISK</span>
+      <span class="tag tag-teal">🛰 GPU-ACCELERATED</span>
+      <span class="tag tag-purple">🤖 GEMINI ENABLED</span>
+    </div>
+    <h1 class="hero-title">
+      <span class="gradient-text">Naugachhia Agri-Flood</span><br>
+      Decision Support System
+      <span class="angika">नौगछिया कृषि-बाढ़ निर्णय समर्थन प्रणाली | अंगिका</span>
+    </h1>
+    <p class="hero-desc">
+      A GPU-accelerated spatial intelligence platform protecting 35,878 residents and thousands of 
+      banana farmers in the Kosi Basin from catastrophic flood-induced crop loss. 
+      Real-time telemetry • Predictive ML • Angika-language alerts.
+    </p>
+    <div class="hero-stats">
+      <div class="hero-stat-item">
+        <div class="hero-stat-val" id="hero-speedup">150×</div>
+        <div class="hero-stat-label">GPU Speedup</div>
+      </div>
+      <div class="hero-stat-item">
+        <div class="hero-stat-val">76%</div>
+        <div class="hero-stat-label">Cost Reduction</div>
+      </div>
+      <div class="hero-stat-item">
+        <div class="hero-stat-val">22yr</div>
+        <div class="hero-stat-label">Hazard Data</div>
+      </div>
+      <div class="hero-stat-item">
+        <div class="hero-stat-val" id="hero-countdown">18h</div>
+        <div class="hero-stat-label">Until Impact</div>
+      </div>
+    </div>
+    <div class="hero-cta">
+      <button class="btn-primary" onclick="document.getElementById('gauges').scrollIntoView({behavior:'smooth'})" id="cta-explore">Explore Dashboard</button>
+      <button class="btn-outline" onclick="simulateFloodEvent()" id="cta-simulate">▶ Simulate Flood Event</button>
+    </div>
+  </div>
+
+  <div class="hero-right" aria-hidden="true">
+    <div class="hero-card-mini glass">
+      <div class="hcm-label">Kosi @ Baltara</div>
+      <div class="hcm-value" style="color:var(--crimson)">35.2 m</div>
+      <div class="hcm-sub">DL: 33.85 m • +1.35 m above danger</div>
+    </div>
+    <div class="hero-card-mini glass">
+      <div class="hcm-label">BigQuery Spatial Join</div>
+      <div class="hcm-value" style="color:var(--teal)">0.8 sec</div>
+      <div class="hcm-sub">vs 14 min on CPU • 1,050× faster</div>
+    </div>
+    <div class="hero-card-mini glass">
+      <div class="hcm-label">Banana Price Risk</div>
+      <div class="hcm-value" style="color:var(--amber)">HIGH</div>
+      <div class="hcm-sub">₹42/kg vs ₹28/kg flood-depressed</div>
+    </div>
+  </div>
+
+  <div class="scroll-ind" aria-hidden="true">
+    <div class="scroll-ind-arrow"><div class="scroll-ind-dot"></div></div>
+    <span>SCROLL</span>
+  </div>
+</section>
+
+<!-- ===================== SECTION 2: GAUGE TELEMETRY ===================== -->
+<section id="gauges" class="section-pad" aria-label="CWC Gauge Telemetry">
+  <div class="page-wrap">
+    <div class="section-header">
+      <div class="section-label">CWC Real-Time Telemetry</div>
+      <h2 class="section-title">Live River Gauge Network</h2>
+      <p class="section-sub">
+        Central Water Commission monitoring stations across the Kosi–Ganga basin. 
+        Real-time levels compared against Danger Level (DL) and Highest Flood Level (HFL). 
+        Data streamed via Google Cloud Pub/Sub.
+      </p>
+    </div>
+
+    <div class="gauge-grid" id="gauge-grid">
+      <!-- Rendered by JS -->
+    </div>
+
+    <!-- Travel Time Chain -->
+    <div class="travel-chain" id="travel-chain" aria-label="Flood wave travel time chain">
+      <div class="tc-node">
+        <div class="tc-dot active" data-tooltip="Primary upstream station at Nepal border"></div>
+        <div class="tc-label">Birpur<br>Barrage</div>
+        <span class="tc-time">76.14 m HFL</span>
+      </div>
+      <div class="tc-arrow">
+        <div class="tc-arrow-particle"></div>
+        <div class="tc-arrow-particle"></div>
+        <div class="tc-arrow-particle"></div>
+      </div>
+      <div class="tc-node">
+        <div class="tc-dot" data-tooltip="16 hours downstream from Birpur"></div>
+        <div class="tc-label">Basua<br>Kosi</div>
+        <span class="tc-time">+16 hours</span>
+      </div>
+      <div class="tc-arrow">
+        <div class="tc-arrow-particle"></div>
+        <div class="tc-arrow-particle"></div>
+      </div>
+      <div class="tc-node">
+        <div class="tc-dot" data-tooltip="Critical mid-basin gauge"></div>
+        <div class="tc-label">Baltara<br>Kosi</div>
+        <span class="tc-time">Critical</span>
+      </div>
+      <div class="tc-arrow">
+        <div class="tc-arrow-particle"></div>
+        <div class="tc-arrow-particle"></div>
+      </div>
+      <div class="tc-node">
+        <div class="tc-dot" data-tooltip="26 hours from Basua; joins Ganga"></div>
+        <div class="tc-label">Kursela<br>Kosi–Ganga</div>
+        <span class="tc-time">+26 hours</span>
+      </div>
+      <div class="tc-arrow">
+        <div class="tc-arrow-particle"></div>
+        <div class="tc-arrow-particle"></div>
+      </div>
+      <div class="tc-node">
+        <div class="tc-dot" data-tooltip="Backwater effect threatens Naugachhia drainage"></div>
+        <div class="tc-label">Bhagalpur<br>Ganga</div>
+        <span class="tc-time">Backwater</span>
+      </div>
+      <div class="tc-arrow">
+        <div class="tc-arrow-particle"></div>
+      </div>
+      <div class="tc-node">
+        <div class="tc-dot active" data-tooltip="Target zone: Partapnagar banana farms"></div>
+        <div class="tc-label" style="color:var(--crimson)">Partapnagar<br>FARMS ⚠</div>
+        <span class="tc-time" style="color:var(--crimson)">~18h window</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SECTION 3: INUNDATION MAP ===================== -->
+<section id="map" class="section-pad" aria-label="Inundation Risk Map">
+  <div class="page-wrap">
+    <div class="section-header">
+      <div class="section-label">NRSC Bhuvan Flood Hazard Atlas</div>
+      <h2 class="section-title">Inundation Risk Spatial Analysis</h2>
+      <p class="section-sub">
+        BigQuery GIS spatial joins of 22 years of satellite flood hazard data against live gauge telemetry, 
+        using HEALPix clustering and ST_INTERSECTS predicates. Sub-second results from billions of geo-coordinates.
+      </p>
+    </div>
+    <div class="map-layout">
+      <div class="map-container">
+        <div class="map-header">
+          <div class="map-title">Naugachhia Sub-Division — Live Hazard Overlay</div>
+          <div class="map-controls">
+            <button class="map-btn active" id="btn-hazard" onclick="toggleMapLayer('hazard')">Hazard Zones</button>
+            <button class="map-btn" id="btn-healpix" onclick="toggleMapLayer('healpix')">HEALPix Grid</button>
+            <button class="map-btn" id="btn-farms" onclick="toggleMapLayer('farms')">Farm Polygons</button>
+          </div>
+        </div>
+        <svg id="map-svg" viewBox="0 0 700 480" xmlns="http://www.w3.org/2000/svg" aria-label="Naugachhia risk map">
+          <defs>
+            <radialGradient id="flood-grad" cx="50%" cy="60%" r="60%">
+              <stop offset="0%" stop-color="#ef4444" stop-opacity="0.6"/>
+              <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="glow-filter">
+              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+              <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <pattern id="healpix-pat" width="50" height="50" patternUnits="userSpaceOnUse">
+              <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(0,212,180,0.25)" stroke-width="0.8"/>
+              <path d="M 50 0 L 50 50 0 50" fill="none" stroke="rgba(0,212,180,0.15)" stroke-width="0.4"/>
+            </pattern>
+            <linearGradient id="river-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#1e40af" stop-opacity="0.9"/>
+              <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.7"/>
+            </linearGradient>
+            <linearGradient id="kosi-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1e3a8a" stop-opacity="0.85"/>
+              <stop offset="100%" stop-color="#2563eb" stop-opacity="0.6"/>
+            </linearGradient>
+          </defs>
+          <!-- Background -->
+          <rect width="700" height="480" fill="#0a1628"/>
+          <!-- Grid background -->
+          <rect width="700" height="480" fill="url(#healpix-pat)" id="healpix-layer" opacity="0"/>
+          <!-- Hazard zones (flood hazard atlas) -->
+          <g id="hazard-layer">
+            <!-- Very High hazard (flood prone zone) -->
+            <ellipse cx="350" cy="280" rx="260" ry="130" fill="#ef4444" fill-opacity="0.18" stroke="#ef4444" stroke-opacity="0.3" stroke-width="1"/>
+            <!-- High hazard -->
+            <ellipse cx="340" cy="270" rx="200" ry="95" fill="#f97316" fill-opacity="0.15" stroke="#f97316" stroke-opacity="0.25" stroke-width="1"/>
+            <!-- Medium -->
+            <ellipse cx="330" cy="260" rx="140" ry="65" fill="#eab308" fill-opacity="0.15" stroke="#eab308" stroke-opacity="0.2" stroke-width="1"/>
+            <!-- Low -->
+            <ellipse cx="320" cy="255" rx="90" ry="45" fill="#22c55e" fill-opacity="0.15" stroke="#22c55e" stroke-opacity="0.2" stroke-width="1"/>
+            <!-- Very Low -->
+            <ellipse cx="310" cy="252" rx="45" ry="25" fill="#00d4b4" fill-opacity="0.18" stroke="#00d4b4" stroke-opacity="0.3" stroke-width="1"/>
+          </g>
+          <!-- Kosi River -->
+          <path d="M 20,40 C 80,60 120,100 160,140 C 200,180 220,200 260,240 C 300,280 320,300 380,310 C 420,318 460,320 520,315 C 560,312 620,310 700,315"
+            stroke="url(#kosi-grad)" stroke-width="18" fill="none" stroke-linecap="round" opacity="0.85"/>
+          <path d="M 20,40 C 80,60 120,100 160,140 C 200,180 220,200 260,240 C 300,280 320,300 380,310 C 420,318 460,320 520,315 C 560,312 620,310 700,315"
+            stroke="rgba(96,165,250,0.4)" stroke-width="6" fill="none" stroke-linecap="round" filter="url(#glow-filter)"/>
+          <!-- Ganga River (bottom) -->
+          <path d="M 0,430 C 100,420 200,415 300,420 C 400,425 500,422 600,418 C 640,416 680,414 700,413"
+            stroke="url(#river-grad)" stroke-width="22" fill="none" stroke-linecap="round" opacity="0.85"/>
+          <path d="M 0,430 C 100,420 200,415 300,420 C 400,425 500,422 600,418 C 640,416 680,414 700,413"
+            stroke="rgba(96,165,250,0.3)" stroke-width="7" fill="none" filter="url(#glow-filter)"/>
+          <!-- Naugachhia Block boundary -->
+          <path d="M 200,180 L 400,160 L 520,200 L 540,360 L 380,400 L 180,380 L 150,250 Z"
+            stroke="rgba(0,212,180,0.5)" stroke-width="1.5" fill="rgba(0,212,180,0.04)" stroke-dasharray="6,4"/>
+          <!-- Farm polygons (banana farms) -->
+          <g id="farm-layer">
+            <rect x="270" y="260" width="40" height="30" rx="3" fill="#22c55e" fill-opacity="0.5" stroke="#34d399" stroke-width="1.5" id="farm-1"/>
+            <rect x="320" y="255" width="35" height="28" rx="3" fill="#22c55e" fill-opacity="0.5" stroke="#34d399" stroke-width="1.5" id="farm-2"/>
+            <rect x="360" y="250" width="32" height="26" rx="3" fill="#22c55e" fill-opacity="0.5" stroke="#34d399" stroke-width="1.5" id="farm-3"/>
+            <rect x="290" y="295" width="38" height="28" rx="3" fill="#22c55e" fill-opacity="0.5" stroke="#34d399" stroke-width="1.5" id="farm-4"/>
+            <rect x="340" y="285" width="30" height="24" rx="3" fill="#22c55e" fill-opacity="0.5" stroke="#34d399" stroke-width="1.5" id="farm-5"/>
+          </g>
+          <!-- Flood wave animation -->
+          <ellipse id="flood-wave" cx="350" cy="290" rx="0" ry="0" fill="url(#flood-grad)" opacity="0" style="transition: all 3s ease-out"/>
+          <!-- Vikramshila Setu Bridge -->
+          <line x1="300" y1="425" x2="300" y2="395" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+          <rect x="285" y="388" width="30" height="8" rx="2" fill="#f59e0b" fill-opacity="0.8"/>
+          <text x="310" y="400" fill="#f59e0b" font-size="9" font-family="JetBrains Mono,monospace" opacity="0.9">Vikramshila Setu</text>
+          <!-- NH-31 road -->
+          <path d="M 300,395 C 320,360 350,330 370,290" stroke="#f59e0b" stroke-width="2" fill="none" stroke-dasharray="5,3" opacity="0.6"/>
+          <text x="378" y="288" fill="#f59e0b" font-size="8" font-family="JetBrains Mono,monospace" opacity="0.8">NH-31</text>
+          <!-- Partapnagar label -->
+          <circle cx="320" cy="275" r="6" fill="#ef4444" opacity="0.9" filter="url(#glow-filter)"/>
+          <circle cx="320" cy="275" r="12" fill="none" stroke="#ef4444" stroke-width="1" opacity="0.5">
+            <animate attributeName="r" values="6;18;6" dur="2.5s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.8;0;0.8" dur="2.5s" repeatCount="indefinite"/>
+          </circle>
+          <text x="335" y="269" fill="white" font-size="11" font-weight="bold" font-family="Space Grotesk,sans-serif">Partapnagar</text>
+          <text x="335" y="282" fill="#ef4444" font-size="9" font-family="JetBrains Mono,monospace">⚠ CRITICAL ZONE</text>
+          <!-- Naugachhia label -->
+          <text x="355" y="215" fill="rgba(0,212,180,0.8)" font-size="12" font-weight="bold" font-family="Space Grotesk,sans-serif">Naugachhia Block</text>
+          <!-- River labels -->
+          <text x="30" y="95" fill="rgba(96,165,250,0.85)" font-size="11" font-weight="bold" font-family="Space Grotesk,sans-serif" transform="rotate(-35,30,95)">Kosi River</text>
+          <text x="50" y="445" fill="rgba(96,165,250,0.85)" font-size="11" font-weight="bold" font-family="Space Grotesk,sans-serif">Ganga River</text>
+          <!-- Compass -->
+          <g transform="translate(650,50)">
+            <circle cx="0" cy="0" r="20" fill="rgba(10,20,45,0.8)" stroke="rgba(0,212,180,0.3)" stroke-width="1"/>
+            <text x="0" y="-8" text-anchor="middle" fill="rgba(0,212,180,0.8)" font-size="9" font-weight="bold" font-family="Space Grotesk,sans-serif">N</text>
+            <line x1="0" y1="-5" x2="0" y2="5" stroke="rgba(0,212,180,0.5)" stroke-width="1"/>
+            <line x1="-5" y1="0" x2="5" y2="0" stroke="rgba(0,212,180,0.3)" stroke-width="1"/>
+          </g>
+          <!-- Scale bar -->
+          <g transform="translate(30,460)">
+            <line x1="0" y1="0" x2="60" y2="0" stroke="rgba(255,255,255,0.4)" stroke-width="1.5"/>
+            <line x1="0" y1="-4" x2="0" y2="4" stroke="rgba(255,255,255,0.4)" stroke-width="1.5"/>
+            <line x1="60" y1="-4" x2="60" y2="4" stroke="rgba(255,255,255,0.4)" stroke-width="1.5"/>
+            <text x="30" y="-7" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="8" font-family="JetBrains Mono,monospace">5 km</text>
+          </g>
+        </svg>
+      </div>
+
+      <div>
+        <div class="legend-box" style="margin-bottom:16px">
+          <div class="legend-title">🗺 Flood Hazard Classification</div>
+          <div class="legend-row"><div class="legend-swatch" style="background:#ef4444"></div>Very High Hazard</div>
+          <div class="legend-row"><div class="legend-swatch" style="background:#f97316"></div>High Hazard</div>
+          <div class="legend-row"><div class="legend-swatch" style="background:#eab308"></div>Medium Hazard</div>
+          <div class="legend-row"><div class="legend-swatch" style="background:#22c55e"></div>Low Hazard</div>
+          <div class="legend-row"><div class="legend-swatch" style="background:#00d4b4"></div>Very Low Hazard</div>
+          <div class="divider" style="margin:14px 0"></div>
+          <div class="legend-row"><div class="legend-swatch" style="background:#22c55e;border:2px solid #34d399"></div>Banana Farm Plots</div>
+          <div class="legend-row"><div class="legend-swatch" style="background:#f59e0b"></div>Transport Routes (NH-31)</div>
+          <div class="legend-row"><div class="legend-swatch" style="background:rgba(0,212,180,0.3);border:2px dashed #00d4b4"></div>Block Boundary</div>
+        </div>
+        <div class="risk-panel legend-box">
+          <div class="risk-title">📍 Zone Risk Assessment</div>
+          <div class="risk-row">
+            <div>
+              <div style="color:var(--crimson);font-weight:600;font-size:13px">Partapnagar Farms</div>
+              <div style="font-size:11px;color:var(--text-muted)">3,490 ha • 6,206 households</div>
+              <div class="risk-bar" style="width:92%;background:linear-gradient(90deg,var(--crimson),var(--amber))"></div>
+            </div>
+            <strong style="color:var(--crimson)">92%</strong>
+          </div>
+          <div class="risk-row">
+            <div>
+              <div style="font-weight:600;font-size:13px">NH-31 / Vikramshila Setu</div>
+              <div style="font-size:11px;color:var(--text-muted)">Critical supply chain route</div>
+              <div class="risk-bar" style="width:78%"></div>
+            </div>
+            <strong style="color:var(--amber)">78%</strong>
+          </div>
+          <div class="risk-row">
+            <div>
+              <div style="font-weight:600;font-size:13px">Naugachhia HQ</div>
+              <div style="font-size:11px;color:var(--text-muted)">Block headquarters & market</div>
+              <div class="risk-bar" style="width:45%;background:linear-gradient(90deg,var(--teal),#22c55e)"></div>
+            </div>
+            <strong style="color:var(--teal)">45%</strong>
+          </div>
+          <div style="margin-top:14px;padding:10px 12px;background:rgba(239,68,68,0.08);border-radius:8px;border:1px solid rgba(239,68,68,0.2)">
+            <div style="font-size:11px;color:var(--crimson);font-family:var(--font-mono);font-weight:600">⚠ BIGQUERY GIS RESULT</div>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px">ST_INTERSECTS query identified <strong style="color:var(--crimson)">847 farm polygons</strong> within Very High hazard zone. Query execution: <strong style="color:var(--teal)">0.8 seconds</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SECTION 4: GPU METRICS ===================== -->
+<section id="gpu" class="section-pad" aria-label="GPU Acceleration Metrics">
+  <div class="page-wrap">
+    <div class="section-header">
+      <div class="section-label">NVIDIA RAPIDS Acceleration</div>
+      <h2 class="section-title">GPU vs CPU Pipeline Performance</h2>
+      <p class="section-sub">
+        Spark RAPIDS, cuDF, and cuML transform ETL workloads from hours to seconds. 
+        Deployed on Google Cloud Dataproc with NVIDIA T4/L4 GPUs.
+      </p>
+    </div>
+
+    <div class="gpu-hero">
+      <div class="perf-card">
+        <div class="corner-badge"><span class="tag tag-red">CPU CLUSTER</span></div>
+        <div class="perf-card-title">Legacy Architecture</div>
+        <div class="perf-card-sub">e2-standard-8 • 300 nodes • CPU-bound Spark</div>
+        <div class="nodes-visual" id="cpu-nodes" aria-label="300 CPU nodes visualization"></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:16px">
+          <div>
+            <div style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono);text-transform:uppercase">Cluster Cost</div>
+            <div style="font-family:var(--font-head);font-size:1.8rem;font-weight:700;color:var(--crimson)">$48,000<span style="font-size:1rem;color:var(--text-muted)">/month</span></div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono);text-transform:uppercase">ETL Runtime</div>
+            <div style="font-family:var(--font-head);font-size:1.8rem;font-weight:700;color:var(--crimson)">4.5 hrs</div>
+          </div>
+        </div>
+      </div>
+      <div class="perf-card" style="border-color:var(--teal);box-shadow:0 0 30px var(--teal-glow)">
+        <div class="corner-badge"><span class="tag tag-teal">GPU CLUSTER</span></div>
+        <div class="perf-card-title">RAPIDS-Accelerated Architecture</div>
+        <div class="perf-card-sub">g2-standard-48 • 75 GPU nodes • NVIDIA T4/L4</div>
+        <div class="nodes-visual" id="gpu-nodes" aria-label="75 GPU nodes visualization"></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:16px">
+          <div>
+            <div style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono);text-transform:uppercase">Cluster Cost</div>
+            <div class="cost-saving"><span>$11,500</span><span style="font-size:1rem;color:var(--text-muted)">/month</span></div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono);text-transform:uppercase">ETL Runtime</div>
+            <div style="font-family:var(--font-head);font-size:1.8rem;font-weight:700;color:var(--teal)">90 min</div>
+          </div>
+        </div>
+        <div style="margin-top:14px;padding:10px 14px;background:var(--teal-glow);border-radius:8px;font-size:12px;font-family:var(--font-mono);color:var(--teal)">
+          ✅ 76% cost reduction • 300→75 nodes • Hourly flood simulations
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="gap:20px;margin-bottom:24px">
+      <!-- cuDF speedup table -->
+      <div class="perf-card">
+        <div class="perf-card-title">⚡ cudf.pandas Speedup Benchmarks</div>
+        <div class="perf-card-sub">NVIDIA A100/V100 GPU • Datasets up to 5GB</div>
+        <table class="speedup-table" aria-label="cuDF speedup benchmarks">
+          <thead>
+            <tr>
+              <th>Operation</th>
+              <th>CPU (s)</th>
+              <th>GPU (s)</th>
+              <th>Speedup</th>
+            </tr>
+          </thead>
+          <tbody id="speedup-tbody">
+          </tbody>
+        </table>
+      </div>
+      <!-- Config panel -->
+      <div class="perf-card">
+        <div class="perf-card-title">⚙ Spark RAPIDS Configuration</div>
+        <div class="perf-card-sub">Dataproc / GKE GPU Cluster Settings</div>
+        <div style="font-family:var(--font-mono);font-size:12px;line-height:2">
+          <div style="display:flex;justify-content:space-between;padding:8px 12px;background:rgba(0,212,180,0.06);border-radius:6px;margin-bottom:6px;border:1px solid rgba(0,212,180,0.1)">
+            <span style="color:var(--text-muted)">concurrentGpuTasks</span>
+            <span style="color:var(--teal);font-weight:600">= 2</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:8px 12px;background:rgba(0,212,180,0.06);border-radius:6px;margin-bottom:6px;border:1px solid rgba(0,212,180,0.1)">
+            <span style="color:var(--text-muted)">memory.gpu.pool</span>
+            <span style="color:var(--teal);font-weight:600">= "ARENA"</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:8px 12px;background:rgba(0,212,180,0.06);border-radius:6px;margin-bottom:6px;border:1px solid rgba(0,212,180,0.1)">
+            <span style="color:var(--text-muted)">shuffle.transport</span>
+            <span style="color:var(--teal);font-weight:600">= UCX</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:8px 12px;background:rgba(0,212,180,0.06);border-radius:6px;margin-bottom:6px;border:1px solid rgba(0,212,180,0.1)">
+            <span style="color:var(--text-muted)">executor.memory</span>
+            <span style="color:var(--teal);font-weight:600">= 48GB</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:8px 12px;background:rgba(0,212,180,0.06);border-radius:6px;margin-bottom:6px;border:1px solid rgba(0,212,180,0.1)">
+            <span style="color:var(--text-muted)">sql.enabled</span>
+            <span style="color:var(--teal);font-weight:600">= true</span>
+          </div>
+          <div style="margin-top:12px;padding:10px;background:rgba(96,165,250,0.08);border-radius:8px;border:1px solid rgba(96,165,250,0.15)">
+            <div style="font-size:10px;color:var(--blue);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">UCX Transport</div>
+            <div style="color:var(--text-secondary);font-size:11px">GPU↔GPU shuffle bypasses CPU + system memory bus. NVLink / optimized PCIe interconnects eliminate primary data-transfer bottleneck.</div>
+          </div>
+          <div style="margin-top:10px;padding:10px;background:rgba(167,139,250,0.08);border-radius:8px;border:1px solid rgba(167,139,250,0.15)">
+            <div style="font-size:10px;color:var(--purple);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">ARENA Memory Pool</div>
+            <div style="color:var(--text-secondary);font-size:11px">Treats all GPU VRAM as a single contiguous resource. Eliminates OOM errors during large geospatial shuffles.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pipeline flow -->
+    <div class="pipeline-flow">
+      <div class="pipeline-flow-title">🔄 Accelerated ETL Data Pipeline</div>
+      <div class="pipe-nodes">
+        <div class="pipe-node">
+          <div class="pipe-node-icon">🛰</div>
+          <div class="pipe-node-name">CWC / NRSC</div>
+          <div class="pipe-node-tech">Raw Sources</div>
+        </div>
+        <div class="pipe-arrow"><div class="pipe-arrow-dot"></div><div class="pipe-arrow-dot"></div></div>
+        <div class="pipe-node">
+          <div class="pipe-node-icon">☁</div>
+          <div class="pipe-node-name">Cloud Storage</div>
+          <div class="pipe-node-tech">GCS / Pub/Sub</div>
+        </div>
+        <div class="pipe-arrow"><div class="pipe-arrow-dot"></div><div class="pipe-arrow-dot"></div></div>
+        <div class="pipe-node" style="border-color:var(--teal);background:var(--teal-glow)">
+          <div class="pipe-node-icon">⚡</div>
+          <div class="pipe-node-name">Spark RAPIDS</div>
+          <div class="pipe-node-tech" style="color:var(--teal)">GPU ETL</div>
+        </div>
+        <div class="pipe-arrow"><div class="pipe-arrow-dot"></div><div class="pipe-arrow-dot"></div></div>
+        <div class="pipe-node" style="border-color:var(--teal);background:var(--teal-glow)">
+          <div class="pipe-node-icon">🗄</div>
+          <div class="pipe-node-name">BigQuery GIS</div>
+          <div class="pipe-node-tech" style="color:var(--teal)">Spatial Joins</div>
+        </div>
+        <div class="pipe-arrow"><div class="pipe-arrow-dot"></div><div class="pipe-arrow-dot"></div></div>
+        <div class="pipe-node" style="border-color:var(--teal);background:var(--teal-glow)">
+          <div class="pipe-node-icon">🤖</div>
+          <div class="pipe-node-name">Spark RAPIDS ML</div>
+          <div class="pipe-node-tech" style="color:var(--teal)">cuML Inference</div>
+        </div>
+        <div class="pipe-arrow"><div class="pipe-arrow-dot"></div><div class="pipe-arrow-dot"></div></div>
+        <div class="pipe-node">
+          <div class="pipe-node-icon">📊</div>
+          <div class="pipe-node-name">Looker</div>
+          <div class="pipe-node-tech">Dashboard</div>
+        </div>
+        <div class="pipe-arrow"><div class="pipe-arrow-dot"></div><div class="pipe-arrow-dot"></div></div>
+        <div class="pipe-node">
+          <div class="pipe-node-icon">✨</div>
+          <div class="pipe-node-name">Gemini Agent</div>
+          <div class="pipe-node-tech">Angika Alerts</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SECTION 5: MARKET INTELLIGENCE ===================== -->
+<section id="market" class="section-pad" aria-label="Agricultural Market Intelligence">
+  <div class="page-wrap">
+    <div class="section-header">
+      <div class="section-label">Agri-Market Decision Engine</div>
+      <h2 class="section-title">Harvest Decision Intelligence</h2>
+      <p class="section-sub">
+        APMC daily pricing, contractor availability, and flood probability combined into a single 
+        operational harvest recommendation. Powered by cudf.pandas market-risk analytics.
+      </p>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:24px">
+      <div class="harvest-decision" id="harvest-card">
+        <div class="hd-header">
+          <div>
+            <div class="hd-label">NAFDSS Harvest Recommendation</div>
+            <div class="hd-status" id="harvest-status">⚠ HARVEST NOW</div>
+          </div>
+          <span class="tag tag-red" id="harvest-urgency">URGENT</span>
+        </div>
+        <div class="hd-message" id="harvest-message">
+          Flood wave at Baltara (35.2m, +1.35m above DL). Estimated <strong>18 hours</strong> to Partapnagar inundation. 
+          Mobilize all available labor immediately. Premium contractor rates active: ₹42/kg vs flood-depressed ₹28/kg.
+        </div>
+        <div class="hd-angika" id="harvest-angika">
+          🌊 Kosi naiya Baltara dhen danger level se upar bahi rahal chhai.<br>
+          18 ghanta mein Partapnagar mein paani aaway ke aashanka chhai.<br>
+          <strong>Aaj kela ke fasal kaati la.</strong>
+        </div>
+        <div class="hd-stats">
+          <div class="hd-stat">
+            <div class="hd-stat-val">₹42</div>
+            <div class="hd-stat-label">Current Price/kg</div>
+          </div>
+          <div class="hd-stat">
+            <div class="hd-stat-val">18h</div>
+            <div class="hd-stat-label">Time to Impact</div>
+          </div>
+          <div class="hd-stat">
+            <div class="hd-stat-val">92%</div>
+            <div class="hd-stat-label">Flood Probability</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="price-matrix">
+        <div class="pm-title">📈 Banana Market Risk Matrix — APMC Bhagalpur</div>
+        <table class="pm-table" aria-label="Banana market risk matrix">
+          <thead>
+            <tr>
+              <th>Scenario</th>
+              <th>Price/kg</th>
+              <th>Flood Risk</th>
+              <th>Recommendation</th>
+              <th>Income/acre</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Harvest today (sub-optimal)</td>
+              <td style="color:var(--amber);font-weight:600">₹38–42</td>
+              <td><span class="pm-chip" style="background:rgba(239,68,68,0.15);color:var(--crimson)">Imminent</span></td>
+              <td><span class="pm-chip" style="background:rgba(0,212,180,0.15);color:var(--teal)">✅ DO IT</span></td>
+              <td style="color:var(--teal);font-weight:600">₹96,000</td>
+            </tr>
+            <tr>
+              <td>Wait 48h (optimal maturity)</td>
+              <td style="color:var(--teal);font-weight:600">₹55–62</td>
+              <td><span class="pm-chip" style="background:rgba(239,68,68,0.15);color:var(--crimson)">Total loss</span></td>
+              <td><span class="pm-chip" style="background:rgba(239,68,68,0.15);color:var(--crimson)">❌ AVOID</span></td>
+              <td style="color:var(--crimson);font-weight:600">₹0</td>
+            </tr>
+            <tr>
+              <td>Traditional harvest cycle</td>
+              <td style="color:var(--text-muted)">₹28–32</td>
+              <td><span class="pm-chip" style="background:rgba(245,158,11,0.15);color:var(--amber)">Historical</span></td>
+              <td><span class="pm-chip" style="background:rgba(245,158,11,0.15);color:var(--amber)">⚠ MARGINAL</span></td>
+              <td style="color:var(--amber);font-weight:600">₹49,784</td>
+            </tr>
+            <tr>
+              <td>Tissue-culture + optimal timing</td>
+              <td style="color:var(--teal);font-weight:600">₹55–70</td>
+              <td><span class="pm-chip" style="background:rgba(0,212,180,0.15);color:var(--teal)">No flood</span></td>
+              <td><span class="pm-chip" style="background:rgba(0,212,180,0.15);color:var(--teal)">✅ IDEAL</span></td>
+              <td style="color:var(--teal);font-weight:600">₹1,10,600</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top:16px;padding:12px;background:rgba(0,212,180,0.06);border-radius:8px;font-size:12px;color:var(--text-muted);border:1px solid rgba(0,212,180,0.12)">
+          📊 cudf.pandas processes <strong style="color:var(--teal)">5+ years of APMC tick data</strong> in <strong style="color:var(--teal)">2.3 seconds</strong> (vs 80s on CPU). 
+          Market-risk scenarios recalculated every 15 minutes during monsoon season.
+        </div>
+      </div>
+    </div>
+
+    <!-- Supply chain constraints -->
+    <div class="section-label" style="margin-bottom:16px">Agricultural Supply Chain Constraints</div>
+    <div class="constraint-grid">
+      <div class="constraint-card">
+        <div class="constraint-pct" style="color:var(--crimson)">76.67%</div>
+        <div class="constraint-label">Farmers under <strong>Pre-Harvest Contractor</strong> dominance, losing price negotiation power</div>
+        <div class="constraint-bar" style="width:77%"></div>
+        <div class="constraint-impact">Forces premature sale at below-market rates; eliminates flexibility to time harvest with optimal window</div>
+      </div>
+      <div class="constraint-card">
+        <div class="constraint-pct" style="color:var(--crimson)">88.0%</div>
+        <div class="constraint-label">Small/marginal farmers with <strong>no access to institutional credit</strong></div>
+        <div class="constraint-bar" style="width:88%"></div>
+        <div class="constraint-impact">Cannot invest in cold storage or independent transport; total dependence on contractor logistics</div>
+      </div>
+      <div class="constraint-card">
+        <div class="constraint-pct" style="color:var(--amber)">88.89%</div>
+        <div class="constraint-label">Large growers facing <strong>labor scarcity</strong> at critical harvest moments</div>
+        <div class="constraint-bar" style="width:89%"></div>
+        <div class="constraint-impact">Emergency harvesting requires 3× normal labor force; 18-hour window is critical bottleneck</div>
+      </div>
+      <div class="constraint-card">
+        <div class="constraint-pct" style="color:var(--crimson)">100%</div>
+        <div class="constraint-label"><strong>All farmers</strong> reporting high cost of inputs reducing profit margins</div>
+        <div class="constraint-bar" style="width:100%"></div>
+        <div class="constraint-impact">Any crop loss is catastrophic to household solvency; even partial flood damage triggers loan defaults</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SECTION 6: ML PREDICTION ===================== -->
+<section id="prediction" class="section-pad" aria-label="ML Prediction Outputs">
+  <div class="page-wrap">
+    <div class="section-header">
+      <div class="section-label">Spark RAPIDS ML • cuML</div>
+      <h2 class="section-title">48-Hour Predictive Water Level Forecast</h2>
+      <p class="section-sub">
+        RandomForestRegressor trained on 22 years of CWC discharge data, continuously updated 
+        with 6-hourly IMD WRF rainfall forecasts. GPU-accelerated inference on Google Cloud Dataproc.
+      </p>
+    </div>
+
+    <div class="prediction-layout">
+      <div class="chart-box">
+        <div class="chart-title">Kosi River — Water Level Forecast (Baltara Gauge)</div>
+        <canvas id="forecast-chart" height="260" aria-label="48-hour water level forecast chart"></canvas>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="countdown-card">
+          <div class="countdown-label">⏱ Flood Arrival Countdown</div>
+          <div class="countdown-timer" id="countdown-display">17:42:08</div>
+          <div class="countdown-sub">Hours until estimated inundation at Partapnagar</div>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <span class="tag tag-red">PARTAPNAGAR FARMS</span>
+          </div>
+        </div>
+
+        <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px">
+          <div style="font-size:13px;font-weight:600;font-family:var(--font-head);margin-bottom:14px">Logistics Risk Score</div>
+          <div class="gauge-ring-wrap">
+            <svg class="gauge-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="gauge-ring-bg" cx="60" cy="60" r="54"/>
+              <circle class="gauge-ring-fill" id="risk-ring" cx="60" cy="60" r="54" stroke="#ef4444"/>
+            </svg>
+            <div class="gauge-ring-val" style="color:var(--crimson)" id="risk-ring-val">78<span style="font-size:0.9rem">/100</span></div>
+          </div>
+          <div class="gauge-ring-sublabel">NH-31 / Vikramshila Setu Blockage Probability</div>
+        </div>
+
+        <div class="ml-metrics">
+          <div class="ml-metric">
+            <span style="color:var(--text-secondary);font-size:13px">Model Type</span>
+            <span class="ml-metric-val" style="font-size:0.9rem">RandomForestRegressor</span>
+          </div>
+          <div class="ml-metric">
+            <span style="color:var(--text-secondary);font-size:13px">Training Data</span>
+            <span class="ml-metric-val" style="font-size:0.9rem">22 yrs / 274 datasets</span>
+          </div>
+          <div class="ml-metric">
+            <span style="color:var(--text-secondary);font-size:13px">Model Confidence</span>
+            <span class="ml-metric-val">94.2%</span>
+          </div>
+          <div class="ml-metric">
+            <span style="color:var(--text-secondary);font-size:13px">Rainfall Update</span>
+            <span class="ml-metric-val">6-hourly WRF</span>
+          </div>
+          <div class="ml-metric">
+            <span style="color:var(--text-secondary);font-size:13px">cuML Inference</span>
+            <span class="ml-metric-val">1.2 sec</span>
+          </div>
+          <div class="ml-metric">
+            <span style="color:var(--text-secondary);font-size:13px">Recalibration</span>
+            <span class="ml-metric-val" style="color:var(--teal)">Continuous</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SECTION 7: ANGIKA ALERT GENERATOR ===================== -->
+<section id="angika" class="section-pad" aria-label="Gemini Angika Alert Generator">
+  <div class="page-wrap">
+    <div class="section-header">
+      <div class="section-label">Gemini Enterprise Agent Platform</div>
+      <h2 class="section-title">Angika Linguistic Last-Mile</h2>
+      <p class="section-sub">
+        Structured JSON risk data from ML models is translated by Gemini into colloquial, culturally resonant 
+        Angika-language SMS alerts — bridging the gap between supercomputing and rural agricultural survival.
+      </p>
+    </div>
+
+    <div class="angika-layout">
+      <div>
+        <div class="json-panel">
+          <div class="json-panel-header">
+            <div class="json-panel-title">📦 Risk Payload — BigQuery GIS Output</div>
+            <span class="tag tag-teal">JSON</span>
+          </div>
+          <pre class="json-code" aria-label="Risk JSON payload"><span class="json-key">{</span>
+  <span class="json-key">"system"</span>: <span class="json-str">"NAFDSS-v2.4"</span>,
+  <span class="json-key">"timestamp"</span>: <span class="json-str">"2026-07-06T12:00:00Z"</span>,
+  <span class="json-key">"location"</span>: <span class="json-str">"Punama Pratap Nagar"</span>,
+  <span class="json-key">"district"</span>: <span class="json-str">"Bhagalpur, Bihar"</span>,
+  <span class="json-key">"risk_level"</span>: <span class="json-str">"SEVERE"</span>,
+  <span class="json-key">"flood_class"</span>: <span class="json-str">"Class-II River Flood"</span>,
+  <span class="json-key">"time_to_impact_hours"</span>: <span class="json-num">18</span>,
+  <span class="json-key">"kosi_baltara_level_m"</span>: <span class="json-num">35.2</span>,
+  <span class="json-key">"danger_level_m"</span>: <span class="json-num">33.85</span>,
+  <span class="json-key">"delta_above_dl"</span>: <span class="json-num">+1.35</span>,
+  <span class="json-key">"recommended_action"</span>: <span class="json-str">"HARVEST_IMMEDIATELY"</span>,
+  <span class="json-key">"contractor_rate_kg"</span>: <span class="json-num">42</span>,
+  <span class="json-key">"transport_route_status"</span>: <span class="json-str">"NH31_AT_RISK"</span>,
+  <span class="json-key">"model_confidence"</span>: <span class="json-num">0.942</span>,
+  <span class="json-key">"farms_at_risk"</span>: <span class="json-num">847</span>,
+  <span class="json-key">"target_language"</span>: <span class="json-str">"ANGIKA"</span>
+<span class="json-key">}</span></pre>
+        </div>
+
+        <div class="scenario-controls">
+          <div class="sc-title">🎛 Alert Scenario Generator</div>
+          <div class="sc-row">
+            <div class="sc-label">Time to Impact (hrs)</div>
+            <input type="range" class="sc-slider" id="sl-time" min="4" max="48" value="18" oninput="updateScenario()">
+            <div class="sc-val" id="sv-time">18h</div>
+          </div>
+          <div class="sc-row">
+            <div class="sc-label">Water Level (m)</div>
+            <input type="range" class="sc-slider" id="sl-level" min="33" max="37" step="0.1" value="35.2" oninput="updateScenario()">
+            <div class="sc-val" id="sv-level">35.2m</div>
+          </div>
+          <div class="sc-row">
+            <div class="sc-label">Banana Price ₹/kg</div>
+            <input type="range" class="sc-slider" id="sl-price" min="20" max="70" value="42" oninput="updateScenario()">
+            <div class="sc-val" id="sv-price">₹42</div>
+          </div>
+          <button class="sc-generate-btn" onclick="generateAlert()" id="generate-btn">
+            ✨ Generate Gemini Angika Alert
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="output-panel">
+          <div style="font-weight:600;font-family:var(--font-head);margin-bottom:6px">📱 Generated Alert Output</div>
+          <div class="gemini-proc">
+            <div class="gemini-icon">✨</div>
+            <div>
+              <div class="gemini-text">Gemini Enterprise Agent • Angika Fine-tuned</div>
+              <div class="gemini-dots" id="gemini-dots" style="display:none"><span></span><span></span><span></span></div>
+            </div>
+          </div>
+          <div class="sms-card" id="sms-output">
+            <div class="sms-header">📲 SMS / Voice Alert — Angika Language</div>
+            <div class="sms-angika" id="sms-angika-text">
+              Kosi naiya Baltara dhen danger level se upar bahi rahal chhai.
+              18 ghanta mein Partapnagar mein paani aaway ke aashanka chhai.
+              <strong>Aaj kela ke fasal kaati la.</strong>
+              Vikramshila Setu ke raasta khatam howay se pehle maal pahuncha la.
+              Sab khairiyat ta chhai nai ho?
+            </div>
+            <div class="sms-english" id="sms-english-text">
+              <em>English:</em> The Kosi river is flowing above the danger level near Baltara. Water is expected in Partapnagar in 18 hours. Harvest the banana crop today. Send the produce before the Vikramshila Setu route is closed. Is everyone safe?
+            </div>
+          </div>
+
+          <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px">
+            <div style="font-size:13px;font-weight:600;font-family:var(--font-head);margin-bottom:12px">Angika Phrase Reference</div>
+            <table class="phrase-table" aria-label="Angika phrase reference">
+              <thead>
+                <tr><th>Angika</th><th>English</th><th>Context</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="angika-phrase">Kosi nadee ke ki haal chhai?</td>
+                  <td class="english-phrase">What is the status of the Kosi river?</td>
+                  <td class="context-note">Interrogative</td>
+                </tr>
+                <tr>
+                  <td class="angika-phrase">Hinne paani aaway chhai</td>
+                  <td class="english-phrase">The water is coming here</td>
+                  <td class="context-note">Spatial adverb (Hinne)</td>
+                </tr>
+                <tr>
+                  <td class="angika-phrase">Aaj kela ke fasal kaati la</td>
+                  <td class="english-phrase">Harvest the banana crop today</td>
+                  <td class="context-note">Imperative (agri)</td>
+                </tr>
+                <tr>
+                  <td class="angika-phrase">Kal bhore khet nai jaiha</td>
+                  <td class="english-phrase">Do not go to the fields tomorrow morning</td>
+                  <td class="context-note">bhore = early morning</td>
+                </tr>
+                <tr>
+                  <td class="angika-phrase">Sab khairiyat ta chhai nai ho?</td>
+                  <td class="english-phrase">Is everyone safe?</td>
+                  <td class="context-note">Community welfare</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SECTION 8: ARCHITECTURE ===================== -->
+<section id="architecture" class="section-pad" aria-label="System Architecture">
+  <div class="page-wrap">
+    <div class="section-header">
+      <div class="section-label">Full System Architecture</div>
+      <h2 class="section-title">NAFDSS Technology Stack</h2>
+      <p class="section-sub">
+        Google Cloud enterprise infrastructure deeply integrated with NVIDIA RAPIDS acceleration. 
+        Every layer is purpose-engineered to eliminate computational latency and deliver 
+        life-saving intelligence to the last mile.
+      </p>
+    </div>
+
+    <div class="arch-canvas-wrap">
+      <div class="arch-diagram">
+
+        <!-- Data Sources -->
+        <div class="arch-layer" style="border-color:rgba(148,163,184,0.2)">
+          <div class="arch-layer-label" style="background:rgba(148,163,184,0.1);color:var(--text-secondary)">Data Sources</div>
+          <div class="arch-nodes">
+            <div class="arch-node" data-tooltip="CWC: Birpur, Basua, Baltara, Kursela, Bhagalpur — Hourly telemetry via Pub/Sub JSON">
+              <div class="arch-node-icon">🛰</div>
+              <div class="arch-node-name">CWC Gauges</div>
+              <div class="arch-node-tech">5 stations • hourly</div>
+            </div>
+            <div class="arch-node" data-tooltip="IMD WRF 3km×3km gridded rainfall — 6-hourly pulls via Cloud Functions">
+              <div class="arch-node-icon">🌦</div>
+              <div class="arch-node-name">IMD WRF</div>
+              <div class="arch-node-tech">3km grid • 6-hrly</div>
+            </div>
+            <div class="arch-node" data-tooltip="NRSC Bhuvan: 22yr satellite flood hazard atlas, 274 datasets, 5 hazard classes">
+              <div class="arch-node-icon">🗺</div>
+              <div class="arch-node-name">NRSC Bhuvan</div>
+              <div class="arch-node-tech">22yr • GeoJSON</div>
+            </div>
+            <div class="arch-node" data-tooltip="APMC market: daily banana pricing, contractor rates, logistics capacity">
+              <div class="arch-node-icon">📊</div>
+              <div class="arch-node-name">APMC Markets</div>
+              <div class="arch-node-tech">Daily price data</div>
+            </div>
+            <div class="arch-node" data-tooltip="Digital Elevation Models, farm boundaries, village demographics">
+              <div class="arch-node-icon">🏔</div>
+              <div class="arch-node-name">DEM / GIS</div>
+              <div class="arch-node-tech">Spatial vectors</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-connector"><div class="arch-connector-line"><div class="arch-connector-particle"></div><div class="arch-connector-particle"></div></div></div>
+
+        <!-- Google Cloud Layer -->
+        <div class="arch-layer google-layer">
+          <div class="arch-layer-label">☁ Google Cloud Platform</div>
+          <div class="arch-nodes">
+            <div class="arch-node" data-tooltip="Highly available data lake: GeoJSON, CSV, Shapefiles. Cloud Functions pull IMD forecasts on schedule.">
+              <div class="arch-node-icon">🗄</div>
+              <div class="arch-node-name">Cloud Storage</div>
+              <div class="arch-node-tech">GCS + Pub/Sub</div>
+            </div>
+            <div class="arch-node active" data-tooltip="RAPIDS Accelerator for Apache Spark on Dataproc. 300 CPU→75 GPU nodes. 76% cost reduction.">
+              <div class="arch-node-icon">⚡</div>
+              <div class="arch-node-name">Managed Spark</div>
+              <div class="arch-node-tech">Dataproc + RAPIDS</div>
+            </div>
+            <div class="arch-node active" data-tooltip="Native GEOGRAPHY types. ST_INTERSECTS + HEALPix clustering. 847 farm polygons in 0.8s.">
+              <div class="arch-node-icon">🌐</div>
+              <div class="arch-node-name">BigQuery GIS</div>
+              <div class="arch-node-tech">80+ spatial fns</div>
+            </div>
+            <div class="arch-node" data-tooltip="Looker Vulnerability Matrix: gauge deltas, inundation countdown, logistics risk score.">
+              <div class="arch-node-icon">📈</div>
+              <div class="arch-node-name">Looker</div>
+              <div class="arch-node-tech">Real-time BI</div>
+            </div>
+            <div class="arch-node active" data-tooltip="Gemini Enterprise Agent: fine-tuned on Angika. JSON→SMS/voice in native language.">
+              <div class="arch-node-icon">✨</div>
+              <div class="arch-node-name">Gemini Agent</div>
+              <div class="arch-node-tech">Angika NLP</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-connector"><div class="arch-connector-line" style="background:linear-gradient(180deg,var(--teal),transparent)"><div class="arch-connector-particle" style="background:var(--teal)"></div><div class="arch-connector-particle" style="background:var(--teal)"></div></div></div>
+
+        <!-- NVIDIA Layer -->
+        <div class="arch-layer nvidia-layer">
+          <div class="arch-layer-label">⚡ NVIDIA RAPIDS Acceleration</div>
+          <div class="arch-nodes">
+            <div class="arch-node" data-tooltip="RAPIDS Accelerator for Apache Spark. GPU-replaces CPU SQL/DataFrame ops via plugin JAR. Zero code changes.">
+              <div class="arch-node-icon">🔥</div>
+              <div class="arch-node-name">Spark RAPIDS</div>
+              <div class="arch-node-tech">GPU ETL • no code change</div>
+            </div>
+            <div class="arch-node" data-tooltip="cudf.pandas: drop-in GPU replacement. 150× overall speedup. Merge 34x, CSV read 8.9x, string ops 376x.">
+              <div class="arch-node-icon">🐼</div>
+              <div class="arch-node-name">cudf.pandas</div>
+              <div class="arch-node-tech">150× pandas speedup</div>
+            </div>
+            <div class="arch-node" data-tooltip="Spark RAPIDS ML powered by cuML. RandomForestRegressor + DBSCAN on GPU cluster. Continuous retraining.">
+              <div class="arch-node-icon">🤖</div>
+              <div class="arch-node-name">cuML / RAPIDS ML</div>
+              <div class="arch-node-tech">RandomForest + DBSCAN</div>
+            </div>
+            <div class="arch-node" data-tooltip="UCX: Unified Communication X. GPU↔GPU shuffle via NVLink/PCIe. Bypasses CPU entirely.">
+              <div class="arch-node-icon">🔗</div>
+              <div class="arch-node-name">UCX Transport</div>
+              <div class="arch-node-tech">NVLink shuffle</div>
+            </div>
+            <div class="arch-node" data-tooltip="ARENA pool: treats all GPU VRAM as unified resource. Eliminates OOM on large geospatial shuffles.">
+              <div class="arch-node-icon">💾</div>
+              <div class="arch-node-name">ARENA Pool</div>
+              <div class="arch-node-tech">Unified GPU VRAM</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-connector"><div class="arch-connector-line" style="background:linear-gradient(180deg,var(--purple),transparent)"><div class="arch-connector-particle" style="background:var(--purple)"></div></div></div>
+
+        <!-- Output Layer -->
+        <div class="arch-layer output-layer">
+          <div class="arch-layer-label">📡 Decision Support Outputs</div>
+          <div class="arch-nodes">
+            <div class="arch-node" data-tooltip="BSDMA and cooperative heads: gauge deltas, inundation countdown, logistics risk score on Looker dashboard.">
+              <div class="arch-node-icon">🏛</div>
+              <div class="arch-node-name">BSDMA Dashboard</div>
+              <div class="arch-node-tech">Admin command</div>
+            </div>
+            <div class="arch-node" data-tooltip="Angika SMS to feature phones. Low bandwidth. No internet required on device side.">
+              <div class="arch-node-icon">📱</div>
+              <div class="arch-node-name">Farmer SMS</div>
+              <div class="arch-node-tech">Angika language</div>
+            </div>
+            <div class="arch-node" data-tooltip="IVR voice alerts in Angika for farmers with non-smartphones. Fully accessible.">
+              <div class="arch-node-icon">📞</div>
+              <div class="arch-node-name">Voice Alerts</div>
+              <div class="arch-node-tech">IVR • Angika</div>
+            </div>
+            <div class="arch-node" data-tooltip="Cooperative logistics: truck deployment schedule, priority farm list, contractor coordination.">
+              <div class="arch-node-icon">🚛</div>
+              <div class="arch-node-name">Logistics API</div>
+              <div class="arch-node-tech">Transport routing</div>
+            </div>
+            <div class="arch-node" data-tooltip="Automated flood class alerts (I/II/III) to state emergency response with estimated breach timeline.">
+              <div class="arch-node-icon">🚨</div>
+              <div class="arch-node-name">Emergency Alerts</div>
+              <div class="arch-node-tech">BSDMA • Class I/II/III</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div style="font-weight:600;font-family:var(--font-head);margin-bottom:16px;font-size:1rem">Key Performance Indicators</div>
+      <table class="arch-spec-table" aria-label="System performance specifications">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>CPU Baseline</th>
+            <th>GPU Accelerated</th>
+            <th>Improvement</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Spatial join latency (BigQuery GIS)</td>
+            <td style="color:var(--crimson)">14 minutes</td>
+            <td style="color:var(--teal)">0.8 seconds</td>
+            <td><span class="tag tag-teal">1,050× faster</span></td>
+          </tr>
+          <tr>
+            <td>ETL pipeline (Spark geospatial)</td>
+            <td style="color:var(--crimson)">4.5 hours</td>
+            <td style="color:var(--teal)">90 minutes</td>
+            <td><span class="tag tag-teal">3× faster</span></td>
+          </tr>
+          <tr>
+            <td>Cluster infrastructure cost</td>
+            <td style="color:var(--crimson)">$48,000/mo (300 nodes)</td>
+            <td style="color:var(--teal)">$11,500/mo (75 nodes)</td>
+            <td><span class="tag tag-teal">76% reduction</span></td>
+          </tr>
+          <tr>
+            <td>cudf.pandas dataframe merge</td>
+            <td style="color:var(--crimson)">80.3 seconds</td>
+            <td style="color:var(--teal)">2.3 seconds</td>
+            <td><span class="tag tag-teal">34× faster</span></td>
+          </tr>
+          <tr>
+            <td>Simulation frequency</td>
+            <td style="color:var(--crimson)">Once per day</td>
+            <td style="color:var(--teal)">Every hour</td>
+            <td><span class="tag tag-teal">24× more frequent</span></td>
+          </tr>
+          <tr>
+            <td>Warning lead time to farmers</td>
+            <td style="color:var(--crimson)">&lt; 6 hours (too late)</td>
+            <td style="color:var(--teal)">18–24 hours</td>
+            <td><span class="tag tag-teal">Actionable window</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Demographic context -->
+    <div style="margin-top:24px" class="grid-2">
+      <div class="stat-card">
+        <div style="font-weight:600;font-family:var(--font-head);margin-bottom:14px">Naugachhia — Demographic Profile</div>
+        <div class="grid-2" style="gap:12px">
+          <div><div class="val">49,069</div><div class="label">Block Population</div></div>
+          <div><div class="val">35,878</div><div class="label">Partapnagar Pop.</div></div>
+          <div><div class="val">42.65%</div><div class="label">Literacy Rate</div><div class="sub">Villages like Partapnagar</div></div>
+          <div><div class="val">25 m</div><div class="label">Elevation (ASL)</div><div class="sub">Extreme flood exposure</div></div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div style="font-weight:600;font-family:var(--font-head);margin-bottom:14px">Agricultural Impact</div>
+        <div class="grid-2" style="gap:12px">
+          <div><div class="val">62.4%</div><div class="label">Yield Increase</div><div class="sub">Tissue-cultured vs traditional</div></div>
+          <div><div class="val">2.2×</div><div class="label">Income Uplift</div><div class="sub">₹49,784 → ₹1,10,600/acre</div></div>
+          <div><div class="val">73.6%</div><div class="label">North Bihar at Risk</div><div class="sub">% area flood-prone</div></div>
+          <div><div class="val">99 MT</div><div class="label">Kosi Sediment Load</div><div class="sub">Annual tonnes, driving channel shift</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer>
+  <div class="footer-logo">NAFDSS — Naugachhia Agri-Flood Decision Support System</div>
+  <div style="margin-top:6px;color:var(--text-muted)">
+    Bihar State Disaster Management Authority (BSDMA) • 25.4°N 87.1°E • Bhagalpur District
+  </div>
+  <div style="margin-top:4px;font-size:11px">
+    Powered by Google Cloud (BigQuery GIS • Dataproc • Gemini) + NVIDIA RAPIDS (cuDF • Spark RAPIDS • cuML)
+  </div>
+  <div class="footer-links">
+    <a href="#hero">Top</a>
+    <a href="#gauges">CWC Gauges</a>
+    <a href="#map">Risk Map</a>
+    <a href="#gpu">GPU Metrics</a>
+    <a href="#angika">Angika Alerts</a>
+    <a href="#architecture">Architecture</a>
+  </div>
+  <div style="margin-top:16px;font-size:10px;color:var(--text-muted)">
+    Data sources: CWC Lower Ganga Basin Organisation • NRSC Bhuvan Flood Hazard Atlas • IMD WRF • APMC Bhagalpur
+  </div>
+</footer>
+
+<!-- ===================== JAVASCRIPT ===================== -->
+<script>
+/* ========== LIVE CLOCK ========== */
+function updateClock() {
+  const now = new Date();
+  document.getElementById('live-clock').textContent =
+    now.toLocaleTimeString('en-IN', {timeZone:'Asia/Kolkata', hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ========== HERO CANVAS — Animated Flood Wave ========== */
+const heroCanvas = document.getElementById('hero-canvas');
+const hCtx = heroCanvas.getContext('2d');
+let heroW, heroH;
+function resizeHeroCanvas() {
+  heroW = heroCanvas.width = window.innerWidth;
+  heroH = heroCanvas.height = window.innerHeight;
+}
+resizeHeroCanvas();
+window.addEventListener('resize', resizeHeroCanvas);
+
+let waves = [
+  { y: 0.55, amp: 28, freq: 0.008, speed: 0.012, phase: 0, color: 'rgba(0,212,180,0.18)' },
+  { y: 0.65, amp: 20, freq: 0.010, speed: 0.018, phase: 1.2, color: 'rgba(0,100,255,0.12)' },
+  { y: 0.72, amp: 14, freq: 0.014, speed: 0.022, phase: 2.4, color: 'rgba(0,212,180,0.10)' },
+];
+let heroFrame = 0;
+function drawHero() {
+  hCtx.clearRect(0, 0, heroW, heroH);
+  waves.forEach(w => {
+    w.phase += w.speed;
+    hCtx.beginPath();
+    hCtx.moveTo(0, heroH);
+    for (let x = 0; x <= heroW; x += 4) {
+      const y = w.y * heroH + Math.sin(x * w.freq + w.phase) * w.amp;
+      hCtx.lineTo(x, y);
+    }
+    hCtx.lineTo(heroW, heroH);
+    hCtx.closePath();
+    hCtx.fillStyle = w.color;
+    hCtx.fill();
+  });
+  // Floating particles
+  heroFrame++;
+  requestAnimationFrame(drawHero);
+}
+drawHero();
+
+/* ========== GAUGE DATA ========== */
+const gaugeData = [
+  { name: 'Birpur Barrage', river: 'Kosi', level: 75.8, dl: 75.00, hfl: 76.14, unit: 'm' },
+  { name: 'Basua', river: 'Kosi', level: 48.6, dl: 47.75, hfl: 49.24, unit: 'm' },
+  { name: 'Baltara', river: 'Kosi', level: 35.2, dl: 33.85, hfl: 36.40, unit: 'm' },
+  { name: 'Kursela', river: 'Kosi–Ganga', level: 30.8, dl: 30.00, hfl: 32.10, unit: 'm' },
+  { name: 'Bhagalpur', river: 'Ganga', level: 33.9, dl: 33.68, hfl: 34.86, unit: 'm' },
+];
+
+function buildGauges() {
+  const grid = document.getElementById('gauge-grid');
+  gaugeData.forEach(g => {
+    const range = g.hfl - (g.dl - 2);
+    const fillPct = Math.min(100, Math.max(5, ((g.level - (g.dl - 2)) / range) * 100));
+    const dlPct  = ((g.dl - (g.dl - 2)) / range) * 100;
+    const hflPct = ((g.hfl - (g.dl - 2)) / range) * 100;
+    const delta = (g.level - g.dl).toFixed(2);
+    const state = g.level >= g.dl ? (g.level >= g.hfl - 0.5 ? 'danger' : 'amber') : 'safe';
+    const colorClass = state === 'danger' ? 'danger' : (state === 'amber' ? 'amber' : '');
+    const deltaColor = delta > 0 ? 'var(--crimson)' : 'var(--teal)';
+
+    const card = document.createElement('div');
+    card.className = 'gauge-card';
+    card.innerHTML = `
+      <div class="scan-line"></div>
+      <div class="gauge-name">${g.name}</div>
+      <div class="gauge-river">${g.river}</div>
+      <div class="gauge-tube-wrap">
+        <div class="gauge-tube-fill ${colorClass}" style="--fill:${fillPct}%;height:${fillPct}%"></div>
+        <div class="gauge-dl-line" style="bottom:${dlPct}%" data-tooltip="Danger Level: ${g.dl}m"></div>
+        <div class="gauge-hfl-line" style="bottom:${hflPct}%" data-tooltip="HFL: ${g.hfl}m"></div>
+      </div>
+      <div class="gauge-value" style="color:${state==='danger'?'var(--crimson)':state==='amber'?'var(--amber)':'var(--teal)'}">${g.level}m</div>
+      <div class="gauge-dl-tag">DL: ${g.dl}m</div>
+      <div class="gauge-delta" style="color:${deltaColor}">${delta>0?'+':''}${delta}m vs DL</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+buildGauges();
+
+/* ========== MAP LAYER TOGGLES ========== */
+function toggleMapLayer(layer) {
+  document.querySelectorAll('.map-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-' + layer).classList.add('active');
+  const healpix = document.getElementById('healpix-layer');
+  const hazard  = document.getElementById('hazard-layer');
+  const farms   = document.getElementById('farm-layer');
+  if (layer === 'healpix') {
+    healpix.setAttribute('opacity','0.6');
+    hazard.setAttribute('opacity','0.3');
+  } else if (layer === 'hazard') {
+    healpix.setAttribute('opacity','0');
+    hazard.setAttribute('opacity','1');
+  } else {
+    healpix.setAttribute('opacity','0');
+    hazard.setAttribute('opacity','0.5');
+    // pulse farms
+    document.querySelectorAll('#farm-layer rect').forEach(r => {
+      r.style.transition = 'fill-opacity 0.5s';
+      r.setAttribute('fill-opacity','0.9');
+    });
+    setTimeout(() => {
+      document.querySelectorAll('#farm-layer rect').forEach(r => r.setAttribute('fill-opacity','0.5'));
+    }, 800);
+  }
+}
+
+/* ========== FLOOD SIMULATION ========== */
+let simRunning = false;
+function simulateFloodEvent() {
+  if (simRunning) return;
+  simRunning = true;
+  const btn = document.getElementById('cta-simulate');
+  btn.textContent = '⏳ Simulating...';
+  btn.disabled = true;
+
+  const wave = document.getElementById('flood-wave');
+  wave.setAttribute('opacity', '0.7');
+  wave.style.transition = 'all 4s ease-out';
+  wave.setAttribute('rx', '280');
+  wave.setAttribute('ry', '150');
+
+  // Turn farms red
+  setTimeout(() => {
+    document.querySelectorAll('#farm-layer rect').forEach(r => {
+      r.style.transition = 'all 1s';
+      r.setAttribute('fill','#ef4444');
+      r.setAttribute('stroke','#ef4444');
+      r.setAttribute('fill-opacity','0.7');
+    });
+    // Update status
+    document.getElementById('status-dot').className = 'danger';
+    document.getElementById('status-text').textContent = 'FLOOD ACTIVE';
+  }, 2000);
+
+  setTimeout(() => {
+    wave.setAttribute('opacity', '0');
+    wave.setAttribute('rx', '0');
+    wave.setAttribute('ry', '0');
+    document.querySelectorAll('#farm-layer rect').forEach(r => {
+      r.style.transition = 'all 1.5s';
+      r.setAttribute('fill','#22c55e');
+      r.setAttribute('stroke','#34d399');
+      r.setAttribute('fill-opacity','0.5');
+    });
+    document.getElementById('status-dot').className = 'danger';
+    document.getElementById('status-text').textContent = 'SEVERE RISK';
+    btn.textContent = '▶ Simulate Flood Event';
+    btn.disabled = false;
+    simRunning = false;
+  }, 5000);
+}
+
+/* ========== GPU NODE VISUALIZATIONS ========== */
+function buildNodeVis(containerId, count, type, total) {
+  const wrap = document.getElementById(containerId);
+  for (let i = 0; i < total; i++) {
+    const dot = document.createElement('div');
+    dot.className = `node-dot ${i < count ? type : 'disabled'}`;
+    wrap.appendChild(dot);
+  }
+}
+buildNodeVis('cpu-nodes', 300, 'cpu', 300);
+buildNodeVis('gpu-nodes', 75, 'gpu', 75);
+
+/* ========== SPEEDUP TABLE ========== */
+const speedupData = [
+  { op: 'Read CSV', cpu: 67.28, gpu: 7.53, speedup: 8.9 },
+  { op: 'Reverse DataFrame', cpu: 1.62, gpu: 0.03, speedup: 52.2 },
+  { op: 'Merge DataFrames', cpu: 80.34, gpu: 2.35, speedup: 34.1 },
+  { op: 'Drop Cols/Rows', cpu: 218.14, gpu: 4.16, speedup: 52.4 },
+  { op: 'String Ops (.str)', cpu: 470, gpu: 1.25, speedup: 376.5 },
+  { op: 'TF-IDF Vectorize', cpu: 174.60, gpu: 25.90, speedup: 21.0 },
+];
+const maxSpeedup = 376.5;
+const tbody = document.getElementById('speedup-tbody');
+speedupData.forEach(row => {
+  const tr = document.createElement('tr');
+  const barWidth = (row.speedup / maxSpeedup) * 100;
+  const color = row.speedup > 100 ? 'var(--teal)' : row.speedup > 30 ? 'var(--amber)' : 'var(--blue)';
+  tr.innerHTML = `
+    <td>${row.op}</td>
+    <td style="color:var(--crimson)">${row.cpu}s</td>
+    <td style="color:var(--teal)">${row.gpu}s</td>
+    <td>
+      <div class="speedup-bar-wrap">
+        <div class="speedup-bar"><div class="speedup-bar-fill" data-width="${barWidth}" style="background:${color}"></div></div>
+        <span class="speedup-val" style="color:${color}">${row.speedup}×</span>
+      </div>
+    </td>
+  `;
+  tbody.appendChild(tr);
+});
+
+// Animate bars on intersection
+const barObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      document.querySelectorAll('.speedup-bar-fill').forEach(b => {
+        b.style.width = b.dataset.width + '%';
+      });
+    }
+  });
+}, { threshold: 0.3 });
+const gpuSection = document.getElementById('gpu');
+if (gpuSection) barObserver.observe(gpuSection);
+
+/* ========== FORECAST CHART ========== */
+function buildForecastChart() {
+  const canvas = document.getElementById('forecast-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 600;
+  const H = 260;
+  canvas.width = W;
+  canvas.height = H;
+
+  const pad = { top: 20, right: 20, bottom: 40, left: 55 };
+  const chartW = W - pad.left - pad.right;
+  const chartH = H - pad.top - pad.bottom;
+
+  // Data: last 24h historical + 48h forecast
+  const hours = [];
+  for (let i = -24; i <= 48; i++) hours.push(i);
+
+  // Generate plausible water levels around Baltara gauge
+  const baseline = 33.0;
+  const dangerLevel = 33.85;
+  const hfl = 36.40;
+  const historical = [];
+  const forecast = [];
+  const forecastUpper = [];
+  const forecastLower = [];
+
+  hours.forEach(h => {
+    const noise = (Math.random() - 0.5) * 0.15;
+    if (h <= 0) {
+      const val = baseline + (h + 24) * 0.09 + noise;
+      historical.push(val);
+    } else {
+      const peak = 35.8;
+      const val = 35.2 + (h < 12 ? h * 0.05 : (h < 24 ? peak - (h - 12) * 0.06 : peak - 0.72 - (h - 24) * 0.04)) + noise;
+      forecast.push(Math.min(hfl - 0.1, Math.max(33, val)));
+      forecastUpper.push(Math.min(hfl - 0.05, val + 0.25));
+      forecastLower.push(Math.max(33, val - 0.25));
+    }
+  });
+
+  const allVals = [...historical, ...forecast, dangerLevel, hfl];
+  const minV = 32.5;
+  const maxV = 37.0;
+  const range = maxV - minV;
+
+  function xPos(i) { return pad.left + (i / (hours.length - 1)) * chartW; }
+  function yPos(v) { return pad.top + chartH - ((v - minV) / range) * chartH; }
+
+  // Background
+  ctx.fillStyle = 'rgba(10,20,45,0)';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  for (let v = 33; v <= 37; v += 0.5) {
+    const y = yPos(v);
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(148,163,184,0.5)';
+    ctx.font = '10px JetBrains Mono, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(v.toFixed(1) + 'm', pad.left - 6, y + 4);
+  }
+
+  // Danger level line
+  const dlY = yPos(dangerLevel);
+  ctx.strokeStyle = 'rgba(245,158,11,0.7)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath(); ctx.moveTo(pad.left, dlY); ctx.lineTo(W - pad.right, dlY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(245,158,11,0.8)';
+  ctx.font = '9px JetBrains Mono, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('DL: 33.85m', pad.left + 4, dlY - 4);
+
+  // HFL line
+  const hflY = yPos(hfl);
+  ctx.strokeStyle = 'rgba(239,68,68,0.5)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 5]);
+  ctx.beginPath(); ctx.moveTo(pad.left, hflY); ctx.lineTo(W - pad.right, hflY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(239,68,68,0.7)';
+  ctx.fillText('HFL: 36.40m', pad.left + 4, hflY - 4);
+
+  // Forecast confidence band
+  const histLen = historical.length;
+  ctx.beginPath();
+  forecastUpper.forEach((v, i) => {
+    const x = xPos(histLen + i);
+    const y = yPos(v);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  [...forecastLower].reverse().forEach((v, i) => {
+    const idx = forecastLower.length - 1 - i;
+    const x = xPos(histLen + idx);
+    const y = yPos(v);
+    ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(0,212,180,0.08)';
+  ctx.fill();
+
+  // Historical line
+  ctx.beginPath();
+  historical.forEach((v, i) => {
+    const x = xPos(i);
+    const y = yPos(v);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = 'rgba(0,212,180,0.8)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Forecast line
+  ctx.beginPath();
+  forecast.forEach((v, i) => {
+    const x = xPos(histLen + i);
+    const y = yPos(v);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  const grad = ctx.createLinearGradient(xPos(histLen), 0, xPos(hours.length - 1), 0);
+  grad.addColorStop(0, '#f59e0b');
+  grad.addColorStop(0.5, '#ef4444');
+  grad.addColorStop(1, '#ef4444');
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([6, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Vertical "now" line
+  const nowX = xPos(histLen - 1);
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(nowX, pad.top); ctx.lineTo(nowX, H - pad.bottom); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = '9px JetBrains Mono, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('NOW', nowX, pad.top + 10);
+
+  // X-axis labels
+  ctx.fillStyle = 'rgba(148,163,184,0.7)';
+  ctx.font = '9px JetBrains Mono, monospace';
+  ctx.textAlign = 'center';
+  [-24, -12, 0, 12, 24, 36, 48].forEach(h => {
+    const i = hours.indexOf(h);
+    if (i < 0) return;
+    const x = xPos(i);
+    ctx.fillText(h === 0 ? 'NOW' : (h < 0 ? h + 'h' : '+' + h + 'h'), x, H - pad.bottom + 14);
+  });
+
+  // Legend
+  ctx.fillStyle = 'rgba(0,212,180,0.8)';
+  ctx.fillRect(pad.left, pad.top + 2, 20, 3);
+  ctx.fillStyle = 'rgba(200,200,200,0.6)';
+  ctx.font = '9px JetBrains Mono, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('Historical', pad.left + 24, pad.top + 6);
+
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 3]);
+  ctx.beginPath(); ctx.moveTo(pad.left + 90, pad.top + 3); ctx.lineTo(pad.left + 110, pad.top + 3); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(200,200,200,0.6)';
+  ctx.fillText('ML Forecast (±90% CI)', pad.left + 114, pad.top + 6);
+}
+buildForecastChart();
+
+/* ========== RISK GAUGE RING ========== */
+function buildRiskRing() {
+  const ring = document.getElementById('risk-ring');
+  const val = 78;
+  const circumference = 2 * Math.PI * 54;
+  const offset = circumference - (val / 100) * circumference;
+  ring.style.strokeDashoffset = offset;
+}
+const predObserver = new IntersectionObserver(entries => {
+  if (entries[0].isIntersecting) buildRiskRing();
+}, { threshold: 0.3 });
+const predSec = document.getElementById('prediction');
+if (predSec) predObserver.observe(predSec);
+
+/* ========== LIVE COUNTDOWN ========== */
+let countdownSecs = 17 * 3600 + 42 * 60 + 8;
+function updateCountdown() {
+  countdownSecs = Math.max(0, countdownSecs - 1);
+  const h = Math.floor(countdownSecs / 3600);
+  const m = Math.floor((countdownSecs % 3600) / 60);
+  const s = countdownSecs % 60;
+  document.getElementById('countdown-display').textContent =
+    String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  document.getElementById('hero-countdown').textContent = h + 'h';
+}
+setInterval(updateCountdown, 1000);
+
+/* ========== SCENARIO SLIDER ========== */
+function updateScenario() {
+  const t = document.getElementById('sl-time').value;
+  const l = parseFloat(document.getElementById('sl-level').value).toFixed(1);
+  const p = document.getElementById('sl-price').value;
+  document.getElementById('sv-time').textContent = t + 'h';
+  document.getElementById('sv-level').textContent = l + 'm';
+  document.getElementById('sv-price').textContent = '₹' + p;
+}
+
+function generateAlert() {
+  const t = document.getElementById('sl-time').value;
+  const l = parseFloat(document.getElementById('sl-level').value).toFixed(1);
+  const p = document.getElementById('sl-price').value;
+  const delta = (parseFloat(l) - 33.85).toFixed(2);
+
+  const btn = document.getElementById('generate-btn');
+  btn.textContent = '✨ Generating...';
+  btn.disabled = true;
+  document.getElementById('gemini-dots').style.display = 'flex';
+
+  setTimeout(() => {
+    let riskLevel, action, angika, english;
+    const tInt = parseInt(t);
+    const lFloat = parseFloat(l);
+
+    if (tInt <= 8) {
+      riskLevel = 'CRITICAL';
+      action = 'EVACUATE IMMEDIATELY';
+      angika = `🚨 BAHUT EMERGENCY! Kosi naiya Baltara dhen ${l}m bahi rahal chhai (DL se +${delta}m upar).\n${t} ghanta mein Partapnagar mein paani aaway ke aashanka chhai.\nSab khet chhod ke upar jagah jao. Jaldi karo!\nKela ke fasal aur maal sab chhod do.`;
+      english = `CRITICAL: Kosi at ${l}m (+${delta}m above DL). Flood in ${t} hours. EVACUATE immediately. Abandon fields and go to higher ground.`;
+    } else if (tInt <= 18) {
+      riskLevel = 'SEVERE';
+      action = 'HARVEST_NOW';
+      angika = `⚠ Kosi naiya Baltara dhen danger level se upar bahi rahal chhai (${l}m).\n${t} ghanta mein Partapnagar mein paani aaway ke aashanka chhai.\nAaj kela ke fasal kaati la. Contractor se ₹${p}/kg rate maango.\nVikramshila Setu ke raasta bund howay se pehle maal pahuncha la.`;
+      english = `SEVERE: Kosi at ${l}m. Water expected in ${t} hours. Harvest banana crop TODAY. Demand ₹${p}/kg from contractor. Move produce before Vikramshila Setu route closes.`;
+    } else if (tInt <= 36) {
+      riskLevel = 'HIGH';
+      action = 'PREPARE_HARVEST';
+      angika = `⚠ Kosi naiya Baltara dhen badh rahal chhai (${l}m). ${t} ghanta ke baad Partapnagar mein khatre ke sambhawna chhai.\nAaj se taiyari shuru karo. Labor aur truck book karo.\n₹${p}/kg rate available chhai.`;
+      english = `HIGH RISK: Kosi at ${l}m. Risk in ${t} hours. Start preparation now. Book labor and trucks. Rate ₹${p}/kg available.`;
+    } else {
+      riskLevel = 'MODERATE';
+      action = 'MONITOR';
+      angika = `📊 Kosi naiya Baltara dhen ${l}m pe chhai. ${t} ghanta mein paani aane ke sambhawna kam chhai.\nMausam dekho aur taiyar raho. NAFDSS alert active chhai.`;
+      english = `MODERATE: Kosi at ${l}m. Flood risk in ${t} hours is lower. Monitor conditions. NAFDSS alert is active.`;
+    }
+
+    document.getElementById('sms-angika-text').innerHTML = angika.replace(/\n/g, '<br>');
+    document.getElementById('sms-english-text').innerHTML = '<em>English:</em> ' + english;
+    document.getElementById('gemini-dots').style.display = 'none';
+    btn.textContent = '✨ Generate Gemini Angika Alert';
+    btn.disabled = false;
+  }, 1800);
+}
+
+/* ========== INTERSECTION OBSERVER FOR ANIMATIONS ========== */
+const sectionObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.style.opacity = '1';
+      entry.target.style.transform = 'translateY(0)';
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.glass, .stat-card, .perf-card, .constraint-card').forEach(el => {
+  el.style.opacity = '0';
+  el.style.transform = 'translateY(20px)';
+  el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+  sectionObserver.observe(el);
+});
+
+/* ========== NAV ACTIVE STATE ========== */
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-links a');
+const navObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navLinks.forEach(a => a.style.color = '');
+      const link = document.querySelector(`.nav-links a[href="#${entry.target.id}"]`);
+      if (link) link.style.color = 'var(--teal)';
+    }
+  });
+}, { threshold: 0.4 });
+sections.forEach(s => navObserver.observe(s));
+
+/* ========== STATUS DOT PULSE ========== */
+setInterval(() => {
+  const dot = document.getElementById('status-dot');
+  if (!dot.classList.contains('danger') && !dot.classList.contains('warning')) return;
+}, 500);
+</script>
+</body>
+</html>

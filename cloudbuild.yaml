@@ -1,0 +1,76 @@
+# Cloud Run build substitution variables — override with --substitutions flag
+substitutions:
+  _REGION: asia-south1
+  _SERVICE: nafdss-dashboard
+  _IMAGE: nafdss-dashboard
+
+steps:
+  # Step 1: Build the Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-image'
+    args:
+      - 'build'
+      - '--tag'
+      - 'gcr.io/$PROJECT_ID/${_IMAGE}:$SHORT_SHA'
+      - '--tag'
+      - 'gcr.io/$PROJECT_ID/${_IMAGE}:latest'
+      - '--cache-from'
+      - 'gcr.io/$PROJECT_ID/${_IMAGE}:latest'
+      - '.'
+
+  # Step 2: Push both tags to Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-sha-tag'
+    waitFor: ['build-image']
+    args: ['push', 'gcr.io/$PROJECT_ID/${_IMAGE}:$SHORT_SHA']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-latest-tag'
+    waitFor: ['build-image']
+    args: ['push', 'gcr.io/$PROJECT_ID/${_IMAGE}:latest']
+
+  # Step 3: Deploy to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'deploy-cloud-run'
+    waitFor: ['push-sha-tag']
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - '${_SERVICE}'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/${_IMAGE}:$SHORT_SHA'
+      - '--region'
+      - '${_REGION}'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--port'
+      - '8080'
+      - '--cpu'
+      - '1'
+      - '--memory'
+      - '256Mi'
+      - '--min-instances'
+      - '0'
+      - '--max-instances'
+      - '10'
+      - '--concurrency'
+      - '1000'
+      - '--timeout'
+      - '30'
+      - '--labels'
+      - 'app=nafdss,env=production,region=bihar'
+
+# Store built images in Container Registry
+images:
+  - 'gcr.io/$PROJECT_ID/${_IMAGE}:$SHORT_SHA'
+  - 'gcr.io/$PROJECT_ID/${_IMAGE}:latest'
+
+# Build options
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
+
+# Timeout: 15 minutes
+timeout: '900s'

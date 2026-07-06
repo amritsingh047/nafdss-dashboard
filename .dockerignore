@@ -1,0 +1,11 @@
+# Docker ignore — keep image lean
+.git
+.github
+.gitignore
+*.md
+*.log
+*.env
+*.env.*
+node_modules
+.DS_Store
+Thumbs.db
